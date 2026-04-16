@@ -14,21 +14,6 @@ import config
 #1st connect to WiFi and send the basic HRV analysis data over MQTT
 
 
-#Information and settings needed for WiFi-connection
-#Can be put into own file for constants, config.py
-
-ssid = config.ssid
-password = config.password
-brokerIp = config.brokerIp
-brokerPort = config.brokerPort
-
-#MQTT topics used for publishing and subscription
-#Are constants that can be saved in other file later
-requestTopic = config.requestTopic
-responseTopic = config.responseTopic
-timeoutMs = config.timeoutMs        #The maximum waiting time for Kubios reply
-
-
 class Wifi:
     def __init__(self, ssid, password):
         self.ssid = ssid
@@ -57,29 +42,27 @@ class MqttKubios:
         self.brokerIp = brokerIp
         self.brokerPort = brokerPort
         
-    def realMac(self):
-        wlanSta = network.WLAN(network.STA_IF)
-        wlanSta.active(True)
-        wlanMac = wlanSta.config('mac')
-        return wlanMac
+    def realMac(self, wlan):
+        wlanMac = wlan.config('mac')
+        return ubinascii.hexlify(wlanMac).decode().upper()
         
-    def createClient(self):
-        client = MQTTClient(client_id = self.realMac(),
+    def createClient(self, wlan):
+        client = MQTTClient(client_id = self.realMac(wlan),
                             server = self.brokerIp,
                             port = self.brokerPort)
         client.connect(clean_session=True)
         return client
     
-    def run(self):
+    def run(self, wlan):
         #Connects to MQTT
         try:
-            client = self.createClient()
+            client = self.createClient(wlan)
         except Exception as e:
             print(f"Failed to connect to MQTT: {e}")
     
         #Sends MQTT message
         try:
-            topic = requestTopic
+            topic = config.requestTopic
             message = "HRV data"   #List of real HRV data from Maria's code later
             client.publish(topic, message)
             print(f"Sending to MQTT: {topic} -> {message}")
@@ -89,16 +72,16 @@ class MqttKubios:
 
 
 
-#MAIN
+#MAIN 1
             
 
 try:
     #Creates wlan instance, and connects the Pico to Wifi
-    wlan = Wifi(ssid, password)
-    wlan.connectWiif()
+    wlan = Wifi(config.ssid, config.password)
+    realWlan = wlan.connectWifi()
 except Exception as e:
     print(f"Failed to connect to WiFi: {e}")
 else:
     #Sends HRV data over MQTT
-    mqttClient = MqttKubios(brokerIP, brokerPort)
-    mqttClient.run()
+    mqttClient = MqttKubios(config.brokerIp, config.brokerPort)
+    mqttClient.run(realWlan)

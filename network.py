@@ -5,6 +5,8 @@ import ubinascii
 from umqtt.simple import MQTTClient
 import config
 from display import Display
+from storage import FileHandling
+import ntptime
 
 #Wi-Fi - connection
 #MQTT
@@ -16,9 +18,7 @@ from display import Display
 #3rd save at least 3 files of history with NTP timestamp
 
 
-# Name of the file where the latest Kubios response will be saved on the Pico.
-# If the program is run again, this file will be overwritten with the new result.
-outputFile = "kubios_response.json"
+
 
 
 class Wifi:
@@ -165,11 +165,10 @@ class MqttKubios:
             #Will print the response in the sonsole and save it to a file,
             #if the response is valid and MAC address matches Pico's
             if self.latestResponse and self.latestResponse.get("mac") == realMac:
-                print("Response received:")
-                print(json.dumps(self.latestResponse))
-                
-                self.saveJsonToPico(outputFile, self.latestResponse)
-                print("Saved to file: ", outputFile)
+                print("Response received!")
+                ntptime.settime()
+                realTime = time.localtime(time.time() + 3*3600)  #UTC + 3 hours for Finish timezone
+                FileHandling(self.latestResponse, realTime).saveData()
                 break
     
             #Stops waiting if the timeout is exceeded
@@ -205,4 +204,5 @@ else:
     #Sends HRV data over MQTT
     mqttClient = MqttKubios(config.brokerIp, config.brokerPort)
     mqttClient.run(realWlan)
+
 

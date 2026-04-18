@@ -5,7 +5,7 @@ import ubinascii
 from umqtt.simple import MQTTClient
 import config
 from display import Display
-from storage import FileHandling
+from storage import FileHandling, Database
 import ntptime
 
 #Wi-Fi - connection
@@ -166,9 +166,19 @@ class MqttKubios:
             #if the response is valid and MAC address matches Pico's
             if self.latestResponse and self.latestResponse.get("mac") == realMac:
                 print("Response received!")
-                ntptime.settime()
-                realTime = time.localtime(time.time() + 3*3600)  #UTC + 3 hours for Finish timezone
-                FileHandling(self.latestResponse, realTime).saveData()
+                #Code for Level 3
+#                 ntptime.settime()     
+#                 realTime = time.localtime(time.time() + 3*3600)  #UTC + 3 hours for Finish timezone
+#                 FileHandling(self.latestResponse, realTime).saveData()
+                
+                Database(realMac, "test2").saveHistory(config.requestTopicDatabase, Database(realMac, "test2").payloadRegisterDevice())   #Registers device in database
+                
+                #Should only be called when a new patient is registered, on one of first pages when selecting patient
+                #Database(realMac, "test2").saveHistory(config.registerPatient, Database(realMac, "test3").payloadAddPatient())   #Registers patient
+                
+                patientId = Database(realMac, "test2").getPatientId()  #Gets patient list
+                #Saves new data to database
+                Database(realMac, "test2").saveHistory(config.saveMeasurements, Database(realMac, "test2").payloadAddMeasurements(patientId, self.latestResponse))
                 break
     
             #Stops waiting if the timeout is exceeded

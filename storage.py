@@ -3,6 +3,7 @@ import json
 import os
 from display import Display
 import time
+from umqtt.simple import MQTTClient
 
 #Configure JSON files
 #Save and load
@@ -98,3 +99,112 @@ class History:
             self.oled.text(f"PNS: {pns:.3f}", 0, 56, 1)
             self.oled.show()
 
+
+
+class Database:
+    def __init__(self, mac, patientName):
+        #Real mac address of Pico
+        self.realMac = mac
+        #Stores the latest valid MQTT response
+        self.latestResponse = None
+        self.patientName = patientName
+        
+    
+    def mqttCallback(self, topic, msg):
+        #Is called automatically when a MQTT message arrives
+        
+        #Ignores messages from any other topic than database/response
+        if topic != config.responseTopicDatabase:
+            return
+        try:
+            #Converts json message to Python object
+            self.latestResponse = json.loads(msg)
+        except ValueError:
+            #If message is not valid
+            self.latestResponse = None
+    
+    def payloadRegisterDevice(self):
+        return {
+            "mac": self.realMac,
+            "device_name": config.deviceName
+            }
+    
+    def payloadAddPatient(self):
+        return {
+            "mac": self.realMac,
+            "patient_name": self.patientName
+            }
+    
+    
+    def payloadListPatients(self):
+        return {
+            "mac": self.realMac
+            }
+    
+    def payloadAddMeasurements(self, id, data):
+        return {
+            "mac": self.realMac, 
+            "timestamp": time.time(),
+            "mean_hr": data["data"]["analysis"]["mean_hr_bpm"],
+            "mean_ppi": data["data"]["analysis"]["mean_rr_ms"],
+            "rmssd": data["data"]["analysis"]["rmssd_ms"],
+            "sdnn": data["data"]["analysis"]["sdnn_ms"],
+            "sns": data["data"]["analysis"]["sns_index"], 
+            "pns": data["data"]["analysis"]["pns_index"], 
+            "patient_id": int(id)
+        }
+    
+    
+    def saveHistory(self, publishTopic, payload):
+        #Creates Mqtt client and connects it to the broker
+        client = MQTTClient(client_id = self.realMac,
+                            server = config.brokerIp,
+                            port = config.brokerPort)
+        
+        #Registering callback
+        client.set_callback(self.mqttCallback)
+        
+        #Connecting broker and subcribing to the database response topic
+        client.connect()
+        client.subscribe(config.responseTopicDatabase)
+        
+        #Publishing registration request to topic
+        client.publish(publishTopic, json.dumps(payload))
+        print("Published to database/devices/add")
+        print(json.dumps(payload))
+        
+        startTime = time.ticks_ms()
+        
+        #Waiting for database response
+        while True:
+            #Checking if response has arrived
+            client.check_msg()
+            
+            if self.latestResponse is not None and self.latestResponse.get("mac") == self.realMac:
+                print("Response received:")
+                print(json.dumps(self.latestResponse))
+                break
+            
+            if time.ticks_diff(time.ticks_ms(), startTime) > config.timeoutMsDatabase:
+                raise RuntimeError("Timed out waiting for database/resposne")
+            
+            time.sleep_ms(200)
+        
+        client.disconnect()
+        print("done")
+        return self.latestResponse
+    
+    
+    #Sends request for list of measurements
+    #Gives the ID for existing patient
+    def getPatientId(self):
+        dataList = self.saveHistory(config.requestPatientList, self.payloadListPatients())
+        patientList = dataList["data"]
+
+        id = None
+        for i in range(len(patientList)):
+            if patientList[i]["Name"] == self.patientName:
+                id = patientList[i]["ID"]
+        
+        print(id)
+        return id

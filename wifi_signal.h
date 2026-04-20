@@ -1,0 +1,5 @@
+static const unsigned char binary_data[] = {
+    // font edit begin : monovlsb : 9 : 8 : 9
+    0x04, 0x12, 0x09, 0x25, 0x95, 0x25, 0x09, 0x12, 0x04
+    // font edit end
+};

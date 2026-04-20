@@ -1,0 +1,5 @@
+img = bytearray( [
+    #// font edit begin : monovlsb : 8 : 8 : 8
+    0x80, 0xCC, 0xDE, 0xFF, 0xFF, 0xDE, 0xCC, 0x80
+    #// font edit end
+    ])

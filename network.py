@@ -5,17 +5,12 @@ import ubinascii
 from umqtt.simple import MQTTClient
 import config
 from display import Display
-from storage import FileHandling, Database
+from storage import FileHandling, Database, History
 import ntptime
 
 #Wi-Fi - connection
 #MQTT
 #Kubios communication
-
-
-
-#2nd send and receive data from Kubios
-#3rd save at least 3 files of history with NTP timestamp
 
 
 
@@ -124,61 +119,34 @@ class MqttKubios:
         screen.text(f"PNS: {pns:.3f}", 0, 55, 1)
         screen.show()
     
-    
-    
-    def run(self, wlan):
-        #Retrieves the real MAC address of Pico
-        realMac = self.realMac(wlan)
-        
-        #Connects to MQTT
-        try:
-            client = self.createClient(realMac)
-        except Exception as e:
-            print(f"Failed to connect to MQTT: {e}")
-    
-    
-        
-        #Sets the callback function for the mqtt messages
-        client.set_callback(self.mqttCallback)
-        
-        #Subscribe to the Kubios response topic
-        client.subscribe(config.responseTopic)
-        
-        #Clears old stored response before new request is sent
-        self.latestResponse = None
-        
-        #Builds the request JSON
-        requestPayload = self.buildRequestPayload(realMac)
-        
-        #Publishes the request to kubios/request
-        print("Published to kubios/request")
-        print(json.dumps(requestPayload))
-        client.publish(config.requestTopic, json.dumps(requestPayload))
-        
-        #Saves current time so that the loop stops after 15 seconds
+    def _checkMessages(self, client, realMac):
         startTime = time.ticks_ms()
+        database = Database(realMac, "test3")   #Instance of Database class
         
         #Loop that checks for incoming mqtt messages
         while True:
             client.check_msg()
             
-            #Will print the response in the sonsole and save it to a file,
+            #Will print the response to the console and save it to a file,
             #if the response is valid and MAC address matches Pico's
             if self.latestResponse and self.latestResponse.get("mac") == realMac:
                 print("Response received!")
                 #Code for Level 3
-#                 ntptime.settime()     
-#                 realTime = time.localtime(time.time() + 3*3600)  #UTC + 3 hours for Finish timezone
-#                 FileHandling(self.latestResponse, realTime).saveData()
+                ntptime.settime()     
+                realTime = time.localtime(time.time() + 3*3600)  #UTC + 3 hours for Finish timezone
+                FileHandling(self.latestResponse, realTime).saveData()
                 
-                Database(realMac, "test2").saveHistory(config.requestTopicDatabase, Database(realMac, "test2").payloadRegisterDevice())   #Registers device in database
+                #Code for Level 4
+                database.saveHistory(config.requestTopicDatabase, database.payloadRegisterDevice())   #Registers device in database
                 
                 #Should only be called when a new patient is registered, on one of first pages when selecting patient
-                #Database(realMac, "test2").saveHistory(config.registerPatient, Database(realMac, "test3").payloadAddPatient())   #Registers patient
+                #IF WE HAVE TIME
+                #database.saveHistory(config.registerPatient, database.payloadAddPatient())   #Registers patient
                 
-                patientId = Database(realMac, "test2").getPatientId()  #Gets patient list
+                patientId = database.getPatientId()  #Gets patient list
                 #Saves new data to database
-                Database(realMac, "test2").saveHistory(config.saveMeasurements, Database(realMac, "test2").payloadAddMeasurements(patientId, self.latestResponse))
+                database.saveHistory(config.saveMeasurements, database.payloadAddMeasurements(patientId, self.latestResponse))
+                History().historyList()
                 break
     
             #Stops waiting if the timeout is exceeded
@@ -188,13 +156,39 @@ class MqttKubios:
     
             #Small delay so the loop does not run too aggressively.
             time.sleep_ms(200)
+            
+        
+    
+    def run(self, wlan):
+        
+        realMac = self.realMac(wlan)   #Retrieves the real MAC address of Pico
+        
+        #Connects to MQTT
+        try:
+            client = self.createClient(realMac)
+        except Exception as e:
+            print(f"Failed to connect to MQTT: {e}")
+    
+        client.set_callback(self.mqttCallback)  #Sets the callback function for the mqtt messages
+        client.subscribe(config.responseTopic)  #Subscribe to the Kubios response topic
+        
+        self.latestResponse = None   #Clears old stored response before new request is sent
+        
+        requestPayload = self.buildRequestPayload(realMac)   #Builds the request JSON
+        
+        print("Published to kubios/request")
+        print(json.dumps(requestPayload))
+        #Publishes the request to kubios/request
+        client.publish(config.requestTopic, json.dumps(requestPayload))
+
+        self._checkMessages(client, realMac)   #Checks for incomming mqtt messages
         
         #Disconnect after work is done
         client.disconnect()
         print("Done")
         
         #Print results to screen has to come here
-        self.toScreen()
+        #self.toScreen()
         
 
 

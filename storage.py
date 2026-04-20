@@ -53,6 +53,8 @@ class FileHandling:
         self.data["ntpStamp"] = self.ntpStamp
 
 
+
+
 class History:
     def __init__(self):
         self.oled = Display().oled
@@ -78,6 +80,7 @@ class History:
         with open(config.dataFile, "r") as file:
             lines = file.readlines()
             #The response we want to access data from, converted from string to a dictionary
+            lines.reverse()
             data = json.loads(lines[index])
             
             ntpStamp = data["ntpStamp"]
@@ -90,7 +93,7 @@ class History:
             
             
             self.oled.fill(0)
-            self.oled.text(f"{ntpStamp[2]}.{ntpStamp[1]}.{ntpStamp[0]} {ntpStamp[3]}:{ntpStamp[4]}", 0, 0, 1)
+            self.oled.text(f"{ntpStamp[2]:02d}.{ntpStamp[1]:02d}.{ntpStamp[0]} {ntpStamp[3]:02d}:{ntpStamp[4]:02d}", 0, 0, 1)
             self.oled.text(f"MEAN HR: {int(meanHr)}bpm", 0, 11, 1)
             self.oled.text(f"MEAN PPI: {int(meanPpi)}ms", 0, 20, 1)
             self.oled.text(f"RMSSD: {int(rmssd)}ms", 0, 29, 1)
@@ -98,6 +101,7 @@ class History:
             self.oled.text(f"SNS: {sns:.3f}", 0, 47, 1)
             self.oled.text(f"PNS: {pns:.3f}", 0, 56, 1)
             self.oled.show()
+
 
 
 
@@ -155,14 +159,37 @@ class Database:
         }
     
     
+    
+    
+    
+    def _checkMessages(self, client):
+        startTime = time.ticks_ms()
+        
+        #Waiting for database response
+        while True:
+            #Checking if response has arrived
+            client.check_msg()
+            
+            if self.latestResponse is not None and self.latestResponse.get("mac") == self.realMac:
+                print("Response received:")
+                print(json.dumps(self.latestResponse))
+                break
+            
+            if time.ticks_diff(time.ticks_ms(), startTime) > config.timeoutMsDatabase:
+                raise RuntimeError("Timed out waiting for database/resposne")
+            
+            time.sleep_ms(200)
+            
+            
+            
+    
     def saveHistory(self, publishTopic, payload):
         #Creates Mqtt client and connects it to the broker
         client = MQTTClient(client_id = self.realMac,
                             server = config.brokerIp,
                             port = config.brokerPort)
         
-        #Registering callback
-        client.set_callback(self.mqttCallback)
+        client.set_callback(self.mqttCallback)   #Registering callback
         
         #Connecting broker and subcribing to the database response topic
         client.connect()
@@ -173,6 +200,8 @@ class Database:
         print("Published to database/devices/add")
         print(json.dumps(payload))
         
+        #Checking for incoming mqtt messages
+        #self._checkMessages(client)
         startTime = time.ticks_ms()
         
         #Waiting for database response
@@ -200,6 +229,7 @@ class Database:
     def getPatientId(self):
         dataList = self.saveHistory(config.requestPatientList, self.payloadListPatients())
         patientList = dataList["data"]
+        print("patientList", patientList)
 
         id = None
         for i in range(len(patientList)):
@@ -208,3 +238,5 @@ class Database:
         
         print(id)
         return id
+    
+    

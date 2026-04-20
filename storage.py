@@ -200,24 +200,9 @@ class Database:
         print("Published to database/devices/add")
         print(json.dumps(payload))
         
+        self.latestResponse = None
         #Checking for incoming mqtt messages
-        #self._checkMessages(client)
-        startTime = time.ticks_ms()
-        
-        #Waiting for database response
-        while True:
-            #Checking if response has arrived
-            client.check_msg()
-            
-            if self.latestResponse is not None and self.latestResponse.get("mac") == self.realMac:
-                print("Response received:")
-                print(json.dumps(self.latestResponse))
-                break
-            
-            if time.ticks_diff(time.ticks_ms(), startTime) > config.timeoutMsDatabase:
-                raise RuntimeError("Timed out waiting for database/resposne")
-            
-            time.sleep_ms(200)
+        self._checkMessages(client)
         
         client.disconnect()
         print("done")
@@ -228,6 +213,8 @@ class Database:
     #Gives the ID for existing patient
     def getPatientId(self):
         dataList = self.saveHistory(config.requestPatientList, self.payloadListPatients())
+        print("dataList", dataList)
+        print(self.latestResponse)
         patientList = dataList["data"]
         print("patientList", patientList)
 

@@ -75,13 +75,15 @@ while True:
     #scrolling here by rotating the encoder
     
     if rot_encoder.fifo.has_data() and state == menu:
-        move = rot_encoder.fifo.get()
-        menu_index += move
+        
+        while rot_encoder.fifo.has_data():
+            move = rot_encoder.fifo.get()
+            menu_index += move
 
-        if menu_index < 0:
-            menu_index = 0
-        if menu_index > 3:
-            menu_index = 3
+            if menu_index < 0:
+                menu_index = 0
+            if menu_index > 3:
+                menu_index = 3
 
         oled.main_menu(menu_index)
 

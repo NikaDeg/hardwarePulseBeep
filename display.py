@@ -34,6 +34,7 @@ class Display:
     # instructions screen
     
     def instructions(self):
+        
         self.clear_all()
         self.oled.text("Place finger on", 4, 0)
         self.oled.text("sensor", 40, 8)
@@ -45,6 +46,7 @@ class Display:
     # here we take bpm number from other file (measuring)
     
     def first_option_results(self, bpm):
+        
         self.clear_all()
         self.oled.text("Heart Rate:", 20, 8)  
         self.oled.text(f"{bpm} BPM", 33, 20)
@@ -54,6 +56,7 @@ class Display:
     # 2nd menu option screen1
     
     def collecting(self):
+        
         self.clear_all()
         self.oled.text("Collecting", 20, 8)
         self.oled.text("data...", 25, 20)
@@ -63,6 +66,7 @@ class Display:
     # 2nd menu option screen2
      
     def sending(self):
+        
         self.clear_all()
         self.oled.text("Sending data...", 5, 20)
         self.show()
@@ -71,6 +75,7 @@ class Display:
     # + press button to return to the main menu
     
     def second_option_results(self, hr, ppi, rmssd, sdnn):
+        
         self.clear_all()
         self.oled.text(f"Mean HR:{hr}", 0, 0)
         self.oled.text(f"Mean PPI:{ppi}", 0, 12)
@@ -79,6 +84,52 @@ class Display:
         self.oled.text("Press to RETURN", 0, 53)
         self.show()
         
+    def kubios_error(self):
+        
+        self.clear_all()
+        self.oled.text("ERROR", 40, 0)
+        self.oled.text("sending data", 15, 12)
+        self.oled.text("Press to RETURN", 0, 53)
+        self.show()
+                   
+    def kubios_results(self, hr, ppi, rmssd, sdnn, sns, pns):
+        
+        self.clear_all()
+        self.oled.text(f"Mean HR:{hr}", 0, 0)
+        self.oled.text(f"Mean PPI:{ppi}", 0, 9)
+        self.oled.text(f"RMSSD:{rmssd}", 0, 18)
+        self.oled.text(f"SDNN:{sdnn}", 0, 27)
+        self.oled.text(f"SNS:{sns}", 0, 36)
+        self.oled.text(f"PNS:{pns}", 0, 45)
+        self.oled.text("Press to RETURN", 0, 56)
+        self.show()
+        
+    def history(self):
+        
+        self.clear_all()
+        self.oled.text("Measurement 1", 0, 0)
+        self.oled.text("Measurement 2", 0, 10)
+        self.oled.text("Measurement 3", 0, 20)
+        self.oled.text("Measurement 4", 0, 30)
+        self.oled.text("Measurement 5", 0, 40)
+        self.show()
+        
+    def history_results(self, date, time, hr, ppi, rmssd, sdnn, sns, pns):
+        
+        self.clear_all()
+        self.oled.text(f" {date} {time}", 0, 0)
+        self.oled.text(f"Mean HR:{hr}", 0, 10)
+        self.oled.text(f"Mean PPI:{ppi}", 0, 19)
+        self.oled.text(f"RMSSD:{rmssd}", 0, 28)
+        self.oled.text(f"SDNN:{sdnn}", 0, 37)
+        self.oled.text(f"SNS:{sns}", 0, 46)
+        self.oled.text(f"PNS:{pns}", 0, 55)
+        self.show()    
+        
+        
         
 oled = Display()
-oled.main_menu(1)
+date = "20.04.26"
+time = "13:45"
+#oled.history_results(date,time,3,4,5,6,7,7)
+oled.history()

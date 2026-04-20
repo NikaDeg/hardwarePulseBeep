@@ -80,5 +80,3 @@ class Display:
         self.show()
         
         
-oled = Display()
-oled.main_menu(1)

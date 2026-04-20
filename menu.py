@@ -29,7 +29,7 @@ class Button:
 
     def handler(self, pin):
         start_time = time.ticks_ms()
-        if time.ticks_diff(time.ticks_ms(), start_time) < 250:
+        if time.ticks_diff(start_time, self.last_press) > 250:
             self.pressed = True
             self.last_press = start_time
 
@@ -50,7 +50,7 @@ second_results = 5
 kubios = 6
 error_kubios = 7
 kubios_results = 8
-history_options = 9
+history = 9
 history_results = 10
 
 
@@ -60,13 +60,16 @@ rot_encoder = Encoder(10, 11)
 button = Button(12)
 
 state = menu
+last_state = None
 menu_index = 0
+last_menu_index = -1
 
 last_update = time.ticks_ms()
 
 #CHANGE later:
 #getting this number from measuring
-bpm = 75  
+bpm = 75
+
 
 # MAIN LOOP
 
@@ -84,8 +87,8 @@ while True:
                 menu_index = 0
             if menu_index > 3:
                 menu_index = 3
-
-        oled.main_menu(menu_index)
+                
+        #oled.main_menu(menu_index)
 
     # actions when pressing button, choosing option
     
@@ -127,8 +130,6 @@ while True:
             
             state = kubios_results
             
-            # to add also state with error messsage
-            #oled.
             
         elif state == first_results:
             
@@ -144,42 +145,80 @@ while True:
             
             state = menu
             oled.main_menu(menu_index)
-
+        
+        elif state == history:
+            
+            state = history_results
+            
+        elif state == history_results:
+            
+            state = menu
+            oled.main_menu(menu_index)    
+                
    
    
-   #here what states are actually do
+   #here what states are actually do + drawings
                     
     if state == menu:
-        
-        oled.main_menu(menu_index)
+        if state != last_state or menu_index != last_menu_index:
+            oled.main_menu(menu_index)
         
     elif state == instructions:
-        
-        oled.instructions()
+        if state != last_state:
+            oled.instructions()
 
     elif state == first_results:
         
         #function from other file
         #measuring and calculating
-        
-        oled.first_option_results(bpm)
+        if state != last_state:
+            oled.first_option_results(bpm)
 
     elif state == collecting:
         
         
         #functions to add ?
-        oled.collecting()
+        if state != last_state:
+            oled.collecting()
         
 
     elif state == sending:
         
         #functions to add ?
-        oled.sending()
+        if state != last_state:
+            oled.sending()
         
 
     elif state == second_results:
         
         #info to add
+        if state != last_state:
+            oled.second_option_results(22, 44, 56, 77)
+            
+    
+    elif state == kubios_results:
         
-        oled.second_option_results(72, 800, 35, 50)
+        #info to add
+        if state != last_state:
+            oled.kubios_results(22, 44, 56, 77, 665, 1)
+    
+    
+    elif state == history:
         
+        #info to add
+        if state != last_state:
+            oled.history()
+            
+            
+    elif state == history_results:
+        
+        #info to add
+        if state != last_state:
+            date = "20.04.26"
+            time = "12:35"
+            oled.history_results(date, time, 22, 44, 56, 77, 665, 1)        
+    
+    
+    last_state = state
+    last_menu_index = menu_index
+    

@@ -135,10 +135,10 @@ class MqttKubios:
                 #IF WE HAVE TIME
                 #database.saveHistory(config.registerPatient, database.payloadAddPatient())   #Registers patient
                 
-                patientId = database.getPatientId()  #Gets patient list
+                #patientId = database.getPatientId()  #Gets patient list
                 #Saves new data to database
-                database.saveHistory(config.saveMeasurements, database.payloadAddMeasurements(patientId, self.latestResponse))
-                History().historyList()
+                #database.saveHistory(config.saveMeasurements, database.payloadAddMeasurements(patientId, self.latestResponse))
+                Display().history()
                 break
     
             #Stops waiting if the timeout is exceeded

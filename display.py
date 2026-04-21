@@ -29,7 +29,7 @@ class Display:
             if i == selected_option:
                 self.oled.text("<-", 110, y)
 
-            self.show()
+        self.show()
             
     # instructions screen
     
@@ -128,8 +128,8 @@ class Display:
         
         
         
-oled = Display()
-date = "20.04.26"
-time = "13:45"
-#oled.history_results(date,time,3,4,5,6,7,7)
-oled.history()
+
+  
+    
+        
+

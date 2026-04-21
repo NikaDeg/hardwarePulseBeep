@@ -39,19 +39,26 @@ class Button:
             return True
         return False
 
-#states in order
+#indexes in menu options
     
-menu = 0
-instructions = 1
-first_results = 2
-collecting = 3
-sending = 4
-second_results = 5
-kubios = 6
-error_kubios = 7
-kubios_results = 8
-history = 9
-history_results = 10
+measure_HR_index = 0
+HRV_analysis_index = 1
+kubios_menu_index = 2
+history_menu_index = 3
+
+#states 
+    
+menu = 10
+instructions = 11
+first_results = 12
+collecting = 13
+sending = 14
+second_results = 15
+kubios = 16
+error_kubios = 17
+kubios_results = 18
+history = 19
+history_results = 20
 
 
 #initializing
@@ -94,42 +101,33 @@ while True:
     
     if button.is_pressed():
 
-        if state == menu and (menu_index == 0 or menu_index == 1 or menu_index == 2):
+        if state == menu and (menu_index == measure_HR_index or menu_index == HRV_analysis_index or menu_index == kubios_menu_index):
             
             state = instructions
-            #oled.instructions()
         
-        elif state == menu and menu_index == 3:
+        elif state == menu and menu_index == history_menu_index:
             
             state = history
-            #adding later
-            #oled.
 
-        elif state == instructions and menu_index == 0:
-            
-            ##still have quastion about state 
-            state = first_results
-            #oled.first_option_results()
+        elif state == instructions and menu_index == measure_HR_index :
+             
+            state = first_results        
         
-        elif state == instructions and (menu_index == 1 or menu_index == 2):
+        elif state == instructions and (menu_index == HRV_analysis_index or menu_index == kubios_menu_index):
             
-            state = collecting
-            #oled.collecting()
+            state = collecting     
         
         elif state == collecting :
             
-            state = sending
-            #oled.sending()
+            state = sending     
 
-        elif state == sending and menu_index == 1 :
+        elif state == sending and menu_index == HRV_analysis_index :
             
             state = second_results
-            #oled.second_option_results()
+                  
+        elif state == sending and menu_index == kubios_menu_index :
             
-        elif state == sending and menu_index == 2 :
-            
-            state = kubios_results
-            
+            state = kubios_results   
             
         elif state == first_results:
             
@@ -155,68 +153,52 @@ while True:
             state = menu
             oled.main_menu(menu_index)    
                 
+   #do nothing if state or menu_index did not change
+            
+    if state == last_state and menu_index == last_menu_index:
+        continue
    
    
    #here what states are actually do + drawings
                     
     if state == menu:
-        if state != last_state or menu_index != last_menu_index:
-            oled.main_menu(menu_index)
+        oled.main_menu(menu_index)
         
     elif state == instructions:
-        if state != last_state:
-            oled.instructions()
+        oled.instructions()
 
     elif state == first_results:
         
         #function from other file
         #measuring and calculating
-        if state != last_state:
-            oled.first_option_results(bpm)
+        oled.first_option_results(bpm)
 
     elif state == collecting:
-        
-        
         #functions to add ?
-        if state != last_state:
-            oled.collecting()
-        
+        oled.collecting()    
 
-    elif state == sending:
-        
+    elif state == sending: 
         #functions to add ?
-        if state != last_state:
-            oled.sending()
-        
+        oled.sending()   
 
     elif state == second_results:
-        
         #info to add
-        if state != last_state:
-            oled.second_option_results(22, 44, 56, 77)
-            
+        oled.second_option_results(22, 44, 56, 77)       
     
     elif state == kubios_results:
-        
         #info to add
-        if state != last_state:
-            oled.kubios_results(22, 44, 56, 77, 665, 1)
+        oled.kubios_results(22, 44, 56, 77, 665, 1)
     
     
     elif state == history:
-        
         #info to add
-        if state != last_state:
-            oled.history()
-            
-            
+        oled.history()
+                    
     elif state == history_results:
-        
         #info to add
-        if state != last_state:
-            date = "20.04.26"
-            time = "12:35"
-            oled.history_results(date, time, 22, 44, 56, 77, 665, 1)        
+        date = "20.04.26"
+        time = "12:35"
+        oled.history_results(date, time, 22, 44, 56, 77, 665, 1)        
     
     
     last_state = state

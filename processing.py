@@ -58,15 +58,21 @@ class Processing():
         return SDNN
     
     # RMSSD
-    def calculate_RMSSD(self):
+    def calculate_RMSSD(self, PPI_list_unfiltered):
+        self.PPI_list = self.filtering_PPI_list(self.PPI_list_unfiltered)
+        difference_list = []
+        for i in range(len(self.PPI_list) - 1):
+            difference = (self.PPI_list[i] - self.PPI_list[i+1])**2
+            difference_list.append(difference)
+        difference_mean = sum(difference_list) / len(difference_list)
         
-    
+        RMSSD = difference_mean**0.5
+        return RMSSD
     
 p = Processing()
 
 mean = p.calculate_mean_PPI(p.PPI_list_unfiltered)
 print(f"Mean PPI: {mean:.2f} ms")
-print()
 
 bpm = p.calculate_BPM(p.PPI_list_unfiltered)
 print(f"BPM: {bpm:.2f}")
@@ -75,3 +81,5 @@ print()
 sdnn = p.calculate_SDNN(p.PPI_list_unfiltered)
 print(f"SDNN: {sdnn:.2f} ms")
 
+RMSSD = p.calculate_RMSSD(p.PPI_list_unfiltered)
+print(f"RMSSD: {RMSSD:.2f} ms")

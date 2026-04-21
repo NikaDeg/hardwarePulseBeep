@@ -1,5 +1,6 @@
 from machine import Pin, I2C
 from ssd1306 import SSD1306_I2C
+import config
 
 class Display:
     def __init__(self):
@@ -106,13 +107,19 @@ class Display:
         
     def history(self):
         
-        self.clear_all()
-        self.oled.text("Measurement 1", 0, 0)
-        self.oled.text("Measurement 2", 0, 10)
-        self.oled.text("Measurement 3", 0, 20)
-        self.oled.text("Measurement 4", 0, 30)
-        self.oled.text("Measurement 5", 0, 40)
-        self.show()
+        #Reading file
+        with open(config.dataFile, "r") as file:
+            #Reads all lines of file, and saves them to a list
+            lines = file.readlines()
+            
+            y = 10
+            self.clear_all()
+            #Displays all Kubios responses
+            for i in range(0, len(lines)):
+                self.oled.text(f"Measurement {i + 1}", 0, y, 1)
+                y += 10
+            
+            self.show()
         
     def history_results(self, date, time, hr, ppi, rmssd, sdnn, sns, pns):
         

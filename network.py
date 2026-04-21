@@ -105,23 +105,15 @@ class MqttKubios:
         sns = self.latestResponse["data"]["analysis"]["sns_index"]
         pns = self.latestResponse["data"]["analysis"]["pns_index"]
         
+        #Calling kubios_results from display class to show results
+        Display().kubios_results(meanHr, meanPpi, rmssd, sdnn, sns, pns)
         
-        
-        #Display instance, so that we can write to OLED screen
-        oled = Display()
-        screen = oled.oled
-        screen.fill(0)
-        screen.text(f"MEAN HR: {int(meanHr)}bpm", 0, 5, 1)
-        screen.text(f"MEAN PPI: {int(meanPpi)}ms", 0, 15, 1)
-        screen.text(f"RMSSD: {int(rmssd)}ms", 0, 25, 1)
-        screen.text(f"SDNN: {int(sdnn)}ms", 0, 35, 1)
-        screen.text(f"SNS: {sns:.3f}", 0, 45, 1)
-        screen.text(f"PNS: {pns:.3f}", 0, 55, 1)
-        screen.show()
+    
+    
     
     def _checkMessages(self, client, realMac):
         startTime = time.ticks_ms()
-        database = Database(realMac, "test3")   #Instance of Database class
+        database = Database(realMac, "test4")   #Instance of Database class
         
         #Loop that checks for incoming mqtt messages
         while True:

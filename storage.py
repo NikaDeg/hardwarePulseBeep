@@ -59,22 +59,22 @@ class History:
     def __init__(self):
         self.oled = Display().oled
         
-    def historyList(self):
-        #Reading file
-        with open(config.dataFile, "r") as file:
-            #Reads all lines of file, and saves them to a list
-            lines = file.readlines()
-            
-            y = 10
-            self.oled.fill(0)
-            #Displays all Kubios responses
-            for i in range(0, len(lines)):
-                self.oled.text(f"Measurement {i + 1}", 0, y, 1)
-                y += 10
-            
-            self.oled.show()
-            time.sleep(2)
-            self._showData(0)
+#     def historyList(self):
+#         #Reading file
+#         with open(config.dataFile, "r") as file:
+#             #Reads all lines of file, and saves them to a list
+#             lines = file.readlines()
+#             
+#             y = 10
+#             self.oled.fill(0)
+#             #Displays all Kubios responses
+#             for i in range(0, len(lines)):
+#                 self.oled.text(f"Measurement {i + 1}", 0, y, 1)
+#                 y += 10
+#             
+#             self.oled.show()
+#             time.sleep(2)
+#             self._showData(0)
             
     def _showData(self, index):
         with open(config.dataFile, "r") as file:
@@ -91,16 +91,8 @@ class History:
             sns = data["data"]["analysis"]["sns_index"]
             pns = data["data"]["analysis"]["pns_index"]
             
-            
-            self.oled.fill(0)
-            self.oled.text(f"{ntpStamp[2]:02d}.{ntpStamp[1]:02d}.{ntpStamp[0]} {ntpStamp[3]:02d}:{ntpStamp[4]:02d}", 0, 0, 1)
-            self.oled.text(f"MEAN HR: {int(meanHr)}bpm", 0, 11, 1)
-            self.oled.text(f"MEAN PPI: {int(meanPpi)}ms", 0, 20, 1)
-            self.oled.text(f"RMSSD: {int(rmssd)}ms", 0, 29, 1)
-            self.oled.text(f"SDNN: {int(sdnn)}ms", 0, 38, 1)
-            self.oled.text(f"SNS: {sns:.3f}", 0, 47, 1)
-            self.oled.text(f"PNS: {pns:.3f}", 0, 56, 1)
-            self.oled.show()
+            #Calling history_results from Display class to show results
+            Display().history_results(ntpStamp[:3], ntpStamp[3:5] , meanHr, meanPpi, rmssd, sdnn, sns, pns)
 
 
 

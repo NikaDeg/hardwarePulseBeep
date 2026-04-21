@@ -182,8 +182,16 @@ class MqttKubios:
         #Print results to screen has to come here
         #self.toScreen()
         
-
-
+        
+    def simpleMqtt(self, hrvData, wlan):
+        realMac = self.realMac(wlan)
+        client = self.createClient(realMac)
+        client.connect(clean_session = True)
+        try:
+            client.publish(config.requestTopic, hrvData)
+            print("Data sent")
+        except Exception as e:
+            print(f"Failed to send MQTT message: {e}")
 
 
 
@@ -199,6 +207,9 @@ except Exception as e:
 else:
     #Sends HRV data over MQTT
     mqttClient = MqttKubios(config.brokerIp, config.brokerPort)
-    mqttClient.run(realWlan)
+#    mqttClient.run(realWlan)
+    mqttClient.simpleMqtt("Hello", realWlan)
+
+
 
 

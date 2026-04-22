@@ -74,33 +74,24 @@ class Menu:
         
 
 
-    def button_action(self):
+    def check_button(self):
         
         #scrolling here by rotating the encoder
         
-        if self.encoder.fifo.has_data() and self.state == self.main_menu:
+        if self.encoder.fifo.has_data() and (self.state == self.main_menu or self.state == self.history):
         
             while self.encoder.fifo.has_data():
                 
                 move = self.encoder.fifo.get()
                 self.menu_index += move
+                
+                last_menu_index = 3 if self.state == self.main_menu else 4
 
                 if self.menu_index < 0:
                     self.menu_index = 0
-                elif self.menu_index > 3:
-                    self.menu_index = 3
-                    
-                    
-#    if rot_encoder.fifo.has_data() and state == history:
-        
-#        while rot_encoder.fifo.has_data():
-#            move = rot_encoder.fifo.get()
-#            history_index += move
-
-#            if history_index < 0:
-#                history_index = 0
-#            if history_index > 4:
-#                history_index = 4        
+                elif self.menu_index > last_menu_index:
+                    self.menu_index = last_menu_index
+                         
                     
         # actions when pressing button, choosing option
         
@@ -133,7 +124,7 @@ class Menu:
             elif self.state == self.first_results or self.state == self.second_results or self.state == self.kubios_results or self.state == self.history_results:
                 self.state = self.main_menu
   
-    def states_menu(self):
+    def check_states(self):
         
         #do nothing if state or menu_index did not change
         if self.state == self.last_state and self.menu_index == self.last_menu_index:
@@ -148,17 +139,14 @@ class Menu:
             self.display.instructions()
 
         elif self.state == self.first_results:
-        
             #function from other file
             #measuring and calculating
             self.display.first_option_results(75)
 
         elif self.state == self.collecting:
-            #functions to add ?
             self.display.collecting()    
 
         elif self.state == self.sending: 
-            #functions to add ?
             self.display.sending()
             
         elif self.state == self.second_results:
@@ -170,23 +158,29 @@ class Menu:
             self.display.kubios_results(22, 44, 56, 77, 665, 1)
     
     
-        elif self.state == self.history:
-            #info to add
-            self.display.history()
+        elif self.state == self.history and self.state != self.last_state:
+            #reset indexes to select first history
+            self.menu_index = 0
+            self.last_menu_index = 0
+            self.display.show_history_list(self.menu_index)
+            
+        elif self.state == self.history and self.menu_index != self.last_menu_index:
+            self.display.show_history_list(self.menu_index)
                     
         elif self.state == self.history_results:
-            #info to add
-            self.display.history_results(1, 2, 22, 44, 56, 77, 665, 1)        
+            self.display.show_history(self.menu_index)
     
     
         self.last_state = self.state
         self.last_menu_index = self.menu_index
+        
+    def show_history_list(self, count):
+        self.state = self.history
     
     def run(self):
-        self.button_action()
-        self.states_menu()
+        self.check_button()
+        self.check_states()
         
-
 
 #initializing
         

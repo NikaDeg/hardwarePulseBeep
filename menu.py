@@ -39,168 +39,166 @@ class Button:
             return True
         return False
 
-#indexes in menu options
+class Menu:
+    def __init__(self, display, encoder, button):
+        self.display = display
+        self.encoder = encoder
+        self.button = button
+        
+        #indexes in menu options
     
-measure_HR_index = 0
-HRV_analysis_index = 1
-kubios_menu_index = 2
-history_menu_index = 3
+        self.measure_HR_index = 0
+        self.HRV_analysis_index = 1
+        self.kubios_menu_index = 2
+        self.history_menu_index = 3
 
-#states 
+        #states 
     
-menu = 10
-instructions = 11
-first_results = 12
-collecting = 13
-sending = 14
-second_results = 15
-kubios = 16
-error_kubios = 17
-kubios_results = 18
-history = 19
-history_results = 20
+        self.main_menu = 10
+        self.instructions = 11
+        self.first_results = 12
+        self.collecting = 13
+        self.sending = 14
+        self.second_results = 15
+        self.error_kubios = 16
+        self.kubios_results = 17
+        self.history = 18
+        self.history_results = 19
+        
+        #starting from the main_menu
+        
+        self.state = self.main_menu
+        self.last_state = None
+        self.menu_index = 0
+        self.last_menu_index = -1
+        
+
+
+    def button_action(self):
+        
+        #scrolling here by rotating the encoder
+        
+        if self.encoder.fifo.has_data() and self.state == self.main_menu:
+        
+            while self.encoder.fifo.has_data():
+                
+                move = self.encoder.fifo.get()
+                self.menu_index += move
+
+                if self.menu_index < 0:
+                    self.menu_index = 0
+                elif self.menu_index > 3:
+                    self.menu_index = 3
+                    
+                    
+#    if rot_encoder.fifo.has_data() and state == history:
+        
+#        while rot_encoder.fifo.has_data():
+#            move = rot_encoder.fifo.get()
+#            history_index += move
+
+#            if history_index < 0:
+#                history_index = 0
+#            if history_index > 4:
+#                history_index = 4        
+                    
+        # actions when pressing button, choosing option
+        
+        if self.button.is_pressed():
+
+            if self.state == self.main_menu:
+                if self.menu_index == self.measure_HR_index or self.menu_index == self.HRV_analysis_index or self.menu_index == self.kubios_menu_index:
+                    self.state = self.instructions
+                elif self.menu_index == self.history_menu_index:
+                    self.state = self.history
+
+            elif self.state == self.instructions:
+                if self.menu_index == self.measure_HR_index :
+                    self.state = self.first_results
+                else:
+                    self.state = self.collecting     
+        
+            elif self.state == self.collecting:
+                self.state = self.sending     
+
+            elif self.state == self.sending:
+                if self.menu_index == self.HRV_analysis_index :
+                    self.state = self.second_results
+                else:
+                    self.state = self.kubios_results
+            
+            elif self.state == self.history:
+                self.state = self.history_results
+                
+            elif self.state == self.first_results or self.state == self.second_results or self.state == self.kubios_results or self.state == self.history_results:
+                self.state = self.main_menu
+  
+    def states_menu(self):
+        
+        #do nothing if state or menu_index did not change
+        if self.state == self.last_state and self.menu_index == self.last_menu_index:
+            return
+        
+        #here what states are actually do + drawings
+                    
+        if self.state == self.main_menu:
+            self.display.main_menu(self.menu_index)
+        
+        elif self.state == self.instructions:
+            self.display.instructions()
+
+        elif self.state == self.first_results:
+        
+            #function from other file
+            #measuring and calculating
+            self.display.first_option_results(75)
+
+        elif self.state == self.collecting:
+            #functions to add ?
+            self.display.collecting()    
+
+        elif self.state == self.sending: 
+            #functions to add ?
+            self.display.sending()
+            
+        elif self.state == self.second_results:
+            #info to add
+            self.display.second_option_results(22, 44, 56, 77)       
+    
+        elif self.state == self.kubios_results:
+            #info to add
+            self.display.kubios_results(22, 44, 56, 77, 665, 1)
+    
+    
+        elif self.state == self.history:
+            #info to add
+            self.display.history()
+                    
+        elif self.state == self.history_results:
+            #info to add
+            self.display.history_results(1, 2, 22, 44, 56, 77, 665, 1)        
+    
+    
+        self.last_state = self.state
+        self.last_menu_index = self.menu_index
+    
+    def run(self):
+        self.button_action()
+        self.states_menu()
+        
 
 
 #initializing
+        
 oled = Display()
 rot_encoder = Encoder(10, 11)
 button = Button(12)
+menu = Menu(oled, rot_encoder, button)
 
-state = menu
-last_state = None
-menu_index = 0
-last_menu_index = -1
-
-last_update = time.ticks_ms()
-
-#CHANGE later:
-#getting this number from measuring
-bpm = 75
-
-
-# MAIN LOOP
+#MAIN LOOP
 
 while True:
-
-    #scrolling here by rotating the encoder
-    
-    if rot_encoder.fifo.has_data() and state == menu:
-        
-        while rot_encoder.fifo.has_data():
-            move = rot_encoder.fifo.get()
-            menu_index += move
-
-            if menu_index < 0:
-                menu_index = 0
-            if menu_index > 3:
-                menu_index = 3
+    menu.run()
                 
-        #oled.main_menu(menu_index)
 
-    # actions when pressing button, choosing option
-    
-    if button.is_pressed():
 
-        if state == menu and (menu_index == measure_HR_index or menu_index == HRV_analysis_index or menu_index == kubios_menu_index):
-            
-            state = instructions
-        
-        elif state == menu and menu_index == history_menu_index:
-            
-            state = history
-
-        elif state == instructions and menu_index == measure_HR_index :
-             
-            state = first_results        
-        
-        elif state == instructions and (menu_index == HRV_analysis_index or menu_index == kubios_menu_index):
-            
-            state = collecting     
-        
-        elif state == collecting :
-            
-            state = sending     
-
-        elif state == sending and menu_index == HRV_analysis_index :
-            
-            state = second_results
-                  
-        elif state == sending and menu_index == kubios_menu_index :
-            
-            state = kubios_results   
-            
-        elif state == first_results:
-            
-            state = menu
-            oled.main_menu(menu_index)
-
-        elif state == second_results:
-            
-            state = menu
-            oled.main_menu(menu_index)
-            
-        elif state == kubios_results:
-            
-            state = menu
-            oled.main_menu(menu_index)
-        
-        elif state == history:
-            
-            state = history_results
-            
-        elif state == history_results:
-            
-            state = menu
-            oled.main_menu(menu_index)    
-                
-   #do nothing if state or menu_index did not change
-            
-    if state == last_state and menu_index == last_menu_index:
-        continue
-   
-   
-   #here what states are actually do + drawings
-                    
-    if state == menu:
-        oled.main_menu(menu_index)
-        
-    elif state == instructions:
-        oled.instructions()
-
-    elif state == first_results:
-        
-        #function from other file
-        #measuring and calculating
-        oled.first_option_results(bpm)
-
-    elif state == collecting:
-        #functions to add ?
-        oled.collecting()    
-
-    elif state == sending: 
-        #functions to add ?
-        oled.sending()   
-
-    elif state == second_results:
-        #info to add
-        oled.second_option_results(22, 44, 56, 77)       
-    
-    elif state == kubios_results:
-        #info to add
-        oled.kubios_results(22, 44, 56, 77, 665, 1)
-    
-    
-    elif state == history:
-        #info to add
-        oled.history()
-                    
-    elif state == history_results:
-        #info to add
-        date = "20.04.26"
-        time = "12:35"
-        oled.history_results(date, time, 22, 44, 56, 77, 665, 1)        
-    
-    
-    last_state = state
-    last_menu_index = menu_index
-    

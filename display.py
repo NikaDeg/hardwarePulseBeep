@@ -1,6 +1,7 @@
 from machine import Pin, I2C
 from ssd1306 import SSD1306_I2C
 import config
+import json
 
 class Display:
     def __init__(self):
@@ -105,8 +106,7 @@ class Display:
         self.oled.text("Press to RETURN", 0, 56)
         self.show()
         
-    def history(self):
-        
+    def show_history_list(self, history_index):
         #Reading file
         with open(config.dataFile, "r") as file:
             #Reads all lines of file, and saves them to a list
@@ -114,24 +114,52 @@ class Display:
             
             y = 10
             self.clear_all()
-            #Displays all Kubios responses
-            for i in range(0, len(lines)):
-                self.oled.text(f"Measurement {i + 1}", 0, y, 1)
-                y += 10
+                
+            for i in range(len(lines)):
+               option = lines[i]
+               y = 10 + i * 10
+               self.oled.text(f"Measurement {i + 1}", 0, y, 1)
+               if i == history_index:
+                   self.oled.text("<-", 110, y)
             
             self.show()
-        
-    def history_results(self, date, time, hr, ppi, rmssd, sdnn, sns, pns):
-        
-        self.clear_all()
-        self.oled.text(f" {date} {time}", 0, 0)
-        self.oled.text(f"Mean HR:{hr}", 0, 10)
-        self.oled.text(f"Mean PPI:{ppi}", 0, 19)
-        self.oled.text(f"RMSSD:{rmssd}", 0, 28)
-        self.oled.text(f"SDNN:{sdnn}", 0, 37)
-        self.oled.text(f"SNS:{sns}", 0, 46)
-        self.oled.text(f"PNS:{pns}", 0, 55)
-        self.show()    
+            
+    def show_history(self, history_index):
+        #Reading file
+        with open(config.dataFile, "r") as file:
+            #Reads all lines of file, and saves them to a list
+            lines = file.readlines()
+            
+            selected_history = lines[history_index]
+            data = json.loads(selected_history) 
+            
+            hr = data["data"]["analysis"]["mean_hr_bpm"]
+            ppi = data["data"]["analysis"]["mean_rr_ms"]
+            rmssd = data["data"]["analysis"]["rmssd_ms"]
+            sdnn = data["data"]["analysis"]["sdnn_ms"]
+            sns = data["data"]["analysis"]["sns_index"]
+            pns = data["data"]["analysis"]["pns_index"]
+            
+            ntp = data["ntpStamp"]
+
+            date = f"{ntp[2]:02d}.{ntp[1]:02d}.{ntp[0]}"
+            time = f"{ntp[3]:02d}:{ntp[4]:02d}:{ntp[5]:02d}"
+            
+            self.clear_all()
+            self.oled.text(f"{date} {time}", 0, 0)
+            self.oled.text(f"Mean HR:{hr:.2f}", 0, 10)
+            self.oled.text(f"Mean PPI:{ppi:.2f}", 0, 19)
+            self.oled.text(f"RMSSD:{rmssd:.2f}", 0, 28)
+            self.oled.text(f"SDNN:{sdnn:.2f}", 0, 37)
+            self.oled.text(f"SNS:{sns:.2f}", 0, 46)
+            self.oled.text(f"PNS:{pns:.2f}", 0, 55)
+            self.show() 
+            
+            
+            
+            
+            
+           
         
         
         

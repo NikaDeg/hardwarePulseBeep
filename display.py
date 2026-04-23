@@ -47,10 +47,10 @@ class Display:
     # 1st menu option + results screen
     # here we take bpm number from other file (measuring)
     
-    def first_option_results(self, bpm):
-        
+    def first_option_results(self, bpm):   
+
         self.clear_all()
-        self.oled.text("Heart Rate:", 20, 8)  
+        self.oled.text(f"Heart Rate:", 20, 8)
         self.oled.text(f"{bpm} BPM", 33, 20)
         self.oled.text("Press to STOP", 10, 48)
         self.show()
@@ -81,8 +81,8 @@ class Display:
         self.clear_all()
         self.oled.text(f"Mean HR:{hr}", 0, 0)
         self.oled.text(f"Mean PPI:{ppi}", 0, 12)
-        self.oled.text(f"RMSSD:{rmssd}", 0, 24)
-        self.oled.text(f"SDNN:{sdnn}", 0, 36)
+        self.oled.text(f"RMSSD:{rmssd:.2f}", 0, 24)
+        self.oled.text(f"SDNN:{sdnn:.2f}", 0, 36)
         self.oled.text("Press to RETURN", 0, 53)
         self.show()
         
@@ -155,10 +155,22 @@ class Display:
             self.oled.text(f"PNS:{pns:.2f}", 0, 55)
             self.show() 
             
-            
-            
-            
-            
+
+
+    def live_pulse_screen(self, filtered_sample, x,y, last_x, last_y, screen_min, screen_max):
+        y = 63 - int((filtered_sample - screen_min) * 63 / (screen_max - screen_min + 1)) 
+        y = max(0, min(63, y))
+        self.oled.line(last_x, last_y, x, y, 1)
+        last_x = x
+        last_y = y
+        x += 1
+        if x >= 128:
+            self.oled.scroll(-1, 0)
+            self.oled.fill_rect(127, 0, 1, 64, 0)
+            x = 127
+            last_x = 126  #
+        return x, last_x, last_y
+    
            
         
         

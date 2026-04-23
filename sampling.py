@@ -7,19 +7,19 @@ from fifo import Fifo
 from piotimer import Piotimer
 import time
 from display import Display
-#oled = Display()
+from led import Led
+from menu import Button
 
 #PIN_ADC0 = 26
 #SAMPLE_RATE = 250  # Hz,250 samples per second, means 4 ms per sample
 
 class isr_adc:
     def __init__(self, adc_pin_nr):
-        self.av      = ADC(adc_pin_nr)
+        self.av = ADC(adc_pin_nr)
         self.samples = Fifo(512)
 
     def handler(self, tid):
         self.samples.put(self.av.read_u16())
-
 #ia = isr_adc(PIN_ADC0)
 #tmr = Piotimer(mode=Piotimer.PERIODIC, freq=SAMPLE_RATE, callback=ia.handler)
 
@@ -31,12 +31,19 @@ class Sampling:
         self.oled = Display()
         self.ia = isr_adc(PIN_ADC0)
         self.tmr = Piotimer(mode=Piotimer.PERIODIC, freq=SAMPLE_RATE, callback=self.ia.handler)
+                # BUTTON VARIABLE- to stop measuring and back to main menu
+        #self.button = Pin(12, Pin.IN, Pin.PULL_UP) 
+                #LED VARIABLES
+        self.led = Led(20)
+        self.led.brightness(1)
+        self.led_timer = 0
+        self.led.off()
                 # TIME RELATED VARIABLES:
         self.cur_min = (1 << 16) - 1 # 65535
         self.cur_max = 0
         self.last_report = time.ticks_ms()
         self.absolute_time_ms = 0
-        self.now = time.ticks_ms() #  !!!
+        self.now = time.ticks_ms() 
         
                 #REGISTERING BEAT VARIABLES:
         self.previous_value = 0
@@ -46,11 +53,10 @@ class Sampling:
         self.bottom_threshold = (1 << 16) // 4
         self.PPI_list =[]
         self.last_beat_time = 0
-        self.bottom_thresh_buffer = 0 # to detect that value is defenetly under the bottom threshold
+        self.bottom_thresh_buffer = 0
                 #-----FILTERING VARIABLES:
         self.SMA_WINDOW = 5
         self.sma_buffer = []
-        #self.latest_filtered = 0
         self.filtered_sample = 0
                 #----- SCREEN VARIABLES:
         self.x = 0
@@ -104,7 +110,11 @@ class Sampling:
                 if self.absolute_time_ms > 5000: 
                     self.PPI_list.append(time.ticks_diff(self.now, self.last_beat_time))
                     print(self.cur_min, " ", self.filtered_sample, " ", self.cur_max, "time ms-", time.ticks_diff(self.now, self.last_beat_time), self.absolute_time_ms) #Beat
-                #self.oled.vline(x, 0, 64, 1)
+                    
+                    #led
+                    self.led.on()
+                    self.led_timer = self.now
+                
                 self.below_threshold = False
                 self.last_beat_time = self.now
                 
@@ -114,6 +124,10 @@ class Sampling:
                         #print("average of last 5 sec:", int(sum(recent_PPI) / len(recent_PPI)))    # SHOULD BE ON THE SCREEN, ITS MEAN OF LAST 10 BEATS
                 #print("time ms-", time.ticks_diff(now, last_beat_time))
                 
+        if time.ticks_diff(self.now, self.led_timer) >= 150: # to turn led off in 150ms
+            self.led.off()
+            self.led_timer = 0
+            
         if self.filtered_sample < self.bottom_threshold:
             self.bottom_thresh_buffer += 1
             if self.bottom_thresh_buffer == 8: # - defenetly lower, not a noise 
@@ -126,6 +140,12 @@ class Sampling:
         while True:
             #TIME:
             self.update_threshold()
+#-----------# TO STOP MEASUING
+     #       if self.button.value() == 0:
+    #            self.led.off()
+   #             self.tmr.deinit()
+  #              break
+#----------- 
             #READING VALUES:
             if not self.ia.samples.empty(): # Drain FIFO whenever data is available (prevents FIFO from filling up).
                 value = self.ia.samples.get()
@@ -142,18 +162,19 @@ class Sampling:
             # RENEWING VARIABLES
                 self.before_previous = self.previous_value
                 self.previous_value = self.filtered_sample
-            # #35 SEC: (30 + 5 sec of noise)
-                if self.absolute_time_ms > 35000:
+            # #40 SEC: (35 + 5 sec of noise)
+                if self.absolute_time_ms > 40000:
                     print("done")
                     print(self.PPI_list)
                     self.tmr.deinit()  #stop
+                    self.led.off()
                     break
             #-- SCREEN:
             self.draw_counter += 1
             if self.draw_counter >= 7: # we show every 7th sample on the screen
                 self.draw_counter = 0
                 self.pulse_screen()
-            
+             
         return self.PPI_list
 
 

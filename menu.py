@@ -3,7 +3,8 @@ import time
 from fifo import Fifo
 import micropython
 from display import Display
-
+from sampling import Sampling    ####################
+from processing import Processing ###################
 micropython.alloc_emergency_exception_buf(200)
 
 class Encoder:
@@ -104,8 +105,12 @@ class Menu:
                     self.state = self.history
 
             elif self.state == self.instructions:
-                if self.menu_index == self.measure_HR_index :
+                if self.menu_index == self.measure_HR_index:       # measure_HR -> instuctions -> collecting ->
                     self.state = self.first_results
+                    
+                elif self.menu_index == self.HRV_analysis_index:    # HRV_analysis -> instuctions -> collecting ->
+                    self.state = self.second_results
+                    
                 else:
                     self.state = self.collecting     
         
@@ -139,19 +144,38 @@ class Menu:
             self.display.instructions()
 
         elif self.state == self.first_results:
-            #function from other file
-            #measuring and calculating
-            self.display.first_option_results(75)
+            # START MEASURING AND COLLECT NEEDED VARIABLES:
+            sampling = Sampling()
+            sampling_PPI_list = sampling.run_sampling()
+            # PROCESS COLLECTED DATA
+            processing = Processing(sampling_PPI_list)            
 
-        elif self.state == self.collecting:
-            self.display.collecting()    
+            bpm_first_result = int(processing.calculate_BPM(processing.PPI_list_unfiltered))
+            self.display.first_option_results(bpm_first_result)
+
+        elif self.state == self.collecting:  
+            self.display.collecting()
 
         elif self.state == self.sending: 
             self.display.sending()
             
         elif self.state == self.second_results:
-            #info to add
-            self.display.second_option_results(22, 44, 56, 77)       
+            # START MEASURING AND COLLECT NEEDED VARIABLES:
+            sampling = Sampling()
+            sampling_PPI_list = sampling.run_sampling()
+            
+            # CONDITION FOR STOPPED SAMPLING?????:
+            #    self.state = self.main_menu
+            
+            # PROCESS COLLECTED DATA
+            processing = Processing(sampling_PPI_list)
+            
+            bpm = int(processing.calculate_BPM(processing.PPI_list_unfiltered))
+            mean_PPI_value = int(processing.calculate_mean_PPI(processing.PPI_list_unfiltered))
+            RMSSD = processing.calculate_RMSSD(processing.PPI_list_unfiltered)
+            SDNN = processing.calculate_SDNN(processing.PPI_list_unfiltered)
+            #(self, hr, ppi, rmssd, sdnn):
+            self.display.second_option_results(bpm, mean_PPI_value, RMSSD, SDNN) ######
     
         elif self.state == self.kubios_results:
             #info to add

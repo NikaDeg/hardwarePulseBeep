@@ -14,6 +14,23 @@ class Display:
     def show(self):
         self.oled.show()
 
+    
+    #Page to choose user from
+    def user_selection(self, user_index, user_list):
+        self.clear_all()
+        
+        for i in range(len(user_list)):
+            option = user_list[i]
+            y = 10 + i * 10
+            
+            self.oled.text(option, 0, y)
+            
+            if i == user_index:
+                self.oled.text("<-", 110, y)
+                
+        self.show()
+    
+    
     # the main menu
     # here 'selected' - is the option of the menu selected by user
     # arrow is on the selected menu option

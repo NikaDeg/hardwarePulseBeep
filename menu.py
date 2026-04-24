@@ -69,6 +69,8 @@ class Menu:
         self.history = 18
         self.history_results = 19
         self.user_selection = 20
+        self.settings_page = 21
+        self.checkWifi = 22
         
         #starting from the main_menu
         
@@ -86,7 +88,7 @@ class Menu:
         
         #scrolling here by rotating the encoder
         
-        if self.encoder.fifo.has_data() and (self.state == self.main_menu or self.state == self.history or self.state == self.user_selection):
+        if self.encoder.fifo.has_data() and (self.state == self.main_menu or self.state == self.history or self.state == self.user_selection or self.state == self.settings_page):
         
             while self.encoder.fifo.has_data():
                 
@@ -98,7 +100,7 @@ class Menu:
                 if self.menu_index < 0:
                     self.menu_index = 0
                 elif self.menu_index > last_menu_index:
-                    self.menu_index = last_menu_index
+                    self.menu_index = last_menu_index + 1
                          
                     
         # actions when pressing button, choosing option
@@ -110,6 +112,8 @@ class Menu:
                     self.state = self.instructions
                 elif self.menu_index == self.history_menu_index:
                     self.state = self.history
+                else:
+                    self.state = self.settings_page
 
             elif self.state == self.instructions:
                 if self.menu_index == self.measure_HR_index:       # measure_HR -> instuctions -> collecting ->
@@ -140,9 +144,22 @@ class Menu:
                 
             elif self.state == self.user_selection:
                 self.user = self.patient_names[self.menu_index]
+                self.menu_index = 0
                 print(self.user)
                 self.state = self.main_menu
+            
+            elif self.state == self.settings_page:
+                if self.menu_index == 0:
+                    self.state = self.user_selection
+                else:
+                    self.state = self.checkWifi
+            
+            elif self.state == self.checkWifi:
+                self.state = self.main_menu
   
+    def buttonPressed1(self):
+        pass
+    
     def check_states(self):
         
         #do nothing if state or menu_index did not change
@@ -220,6 +237,13 @@ class Menu:
         elif self.state == self.user_selection:
             if self.menu_index > 2: self.menu_index = 2
             self.display.user_selection(self.menu_index, self.patient_names)
+            
+        elif self.state == self.settings_page:
+            if self.menu_index > 1: self.menu_index = 1
+            self.display.showSettings(self.menu_index)
+            
+        elif self.state == self.checkWifi:
+            self.display.checkWifi()
     
         self.last_state = self.state
         self.last_menu_index = self.menu_index

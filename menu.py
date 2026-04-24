@@ -8,6 +8,7 @@ from processing import Processing ###################
 micropython.alloc_emergency_exception_buf(200)
 from connection import MqttKubios, Wifi
 import config
+from storage import Database
 
 class Encoder:
     def __init__(self, a, b):
@@ -67,22 +68,25 @@ class Menu:
         self.kubios_results = 17
         self.history = 18
         self.history_results = 19
+        self.user_selection = 20
         
         #starting from the main_menu
         
-        self.state = self.main_menu
+        self.state = self.user_selection
         self.last_state = None
         self.menu_index = 0
         self.last_menu_index = -1
         
-        #Filtered PPI list
+        #Filtered PPI list and usernames
         self.filtered_PPI_list = []
+        self.patient_names = self.get_users()
+        self.user = None
 
     def check_button(self):
         
         #scrolling here by rotating the encoder
         
-        if self.encoder.fifo.has_data() and (self.state == self.main_menu or self.state == self.history):
+        if self.encoder.fifo.has_data() and (self.state == self.main_menu or self.state == self.history or self.state == self.user_selection):
         
             while self.encoder.fifo.has_data():
                 
@@ -132,6 +136,11 @@ class Menu:
                 self.state = self.history_results
                 
             elif self.state == self.first_results or self.state == self.second_results or self.state == self.kubios_results or self.state == self.history_results:
+                self.state = self.main_menu
+                
+            elif self.state == self.user_selection:
+                self.user = self.patient_names[self.menu_index]
+                print(self.user)
                 self.state = self.main_menu
   
     def check_states(self):
@@ -194,7 +203,7 @@ class Menu:
             #Gets wlan to be sent to kubios part later, and connects to Wifi
             realWlan = self.connectWifi()
             #Sends data to Kubios
-            MqttKubios(config.brokerIp, config.brokerPort, self.filtered_PPI_list).run(realWlan)
+            MqttKubios(config.brokerIp, config.brokerPort, self.filtered_PPI_list, self.user).run(realWlan)
     
         elif self.state == self.history and self.state != self.last_state:
             #reset indexes to select first history
@@ -207,7 +216,10 @@ class Menu:
                     
         elif self.state == self.history_results:
             self.display.show_history(self.menu_index)
-    
+            
+        elif self.state == self.user_selection:
+            if self.menu_index > 2: self.menu_index = 2
+            self.display.user_selection(self.menu_index, self.patient_names)
     
         self.last_state = self.state
         self.last_menu_index = self.menu_index
@@ -228,26 +240,19 @@ class Menu:
             print(f"Failed to connect to WiFi: {e}")
     
     
+    #Get patient name that the user chooses
+    def get_users(self):
+        realWlan = self.connectWifi()
+        realMac = MqttKubios(config.brokerIp, config.brokerPort, None, None).realMac(realWlan)
+        patientList = Database(realMac, None).getPatientList()
+        patientNames =  []
+        for i in range(len(patientList["data"])):
+            patientNames.append(patientList["data"][i]["Name"])    
+        
+        return patientNames
+    
     def run(self):
         self.check_button()
         self.check_states()
         
-    
-        
-
-# #initializing
-#         
-# oled = Display()
-# rot_encoder = Encoder(10, 11)
-# button = Button(12)
-# menu = Menu(oled, rot_encoder, button)
-# 
-# #MAIN LOOP
-# 
-# while True:
-#     menu.run()
-#                 
-# 
-
-
 

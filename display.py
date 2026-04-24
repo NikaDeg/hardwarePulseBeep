@@ -181,9 +181,8 @@ class Display:
             self.oled.text(f"PNS:{pns:.2f}", 0, 55)
             self.show() 
             
-
-
-    def live_pulse_screen(self, filtered_sample, x,y, last_x, last_y, screen_min, screen_max):
+            
+    def live_pulse_screen(self, filtered_sample, x,y, last_x, last_y, screen_min, screen_max, bpm):
         y = 63 - int((filtered_sample - screen_min) * 63 / (screen_max - screen_min + 1)) 
         y = max(0, min(63, y))
         self.oled.line(last_x, last_y, x, y, 1)
@@ -195,6 +194,10 @@ class Display:
             self.oled.fill_rect(127, 0, 1, 64, 0)
             x = 127
             last_x = 126  #
+            # to place live BPI signal:
+        self.oled.fill_rect(1, 50, 52, 14, 0) 
+        self.oled.text(f"{bpm}BPM", 1, 54, 1)
+            #-------
         return x, last_x, last_y
     
            

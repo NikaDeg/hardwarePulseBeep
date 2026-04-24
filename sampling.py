@@ -8,7 +8,6 @@ from piotimer import Piotimer
 import time
 from display import Display
 from led import Led
-from menu import Button
 
 #PIN_ADC0 = 26
 #SAMPLE_RATE = 250  # Hz,250 samples per second, means 4 ms per sample
@@ -32,7 +31,7 @@ class Sampling:
         self.ia = isr_adc(PIN_ADC0)
         self.tmr = Piotimer(mode=Piotimer.PERIODIC, freq=SAMPLE_RATE, callback=self.ia.handler)
                 # BUTTON VARIABLE- to stop measuring and back to main menu
-        #self.button = Pin(12, Pin.IN, Pin.PULL_UP) 
+        self.button = Pin(12, Pin.IN, Pin.PULL_UP) 
                 #LED VARIABLES
         self.led = Led(20)
         self.led.brightness(1)
@@ -52,6 +51,9 @@ class Sampling:
         self.threshold = (1 << 16) - 1 # 65535
         self.bottom_threshold = (1 << 16) // 4
         self.PPI_list =[]
+        self.life_BPM = 0
+        self.bpm = 0
+        self.mean = 0
         self.last_beat_time = 0
         self.bottom_thresh_buffer = 0
                 #-----FILTERING VARIABLES:
@@ -92,11 +94,11 @@ class Sampling:
             self.absolute_time_ms += 2000
 
         #----------    
-    def pulse_screen(self):    # SHOWING LIFE SIGNAL ON THE SCREEN
+    def pulse_screen(self, BPM):    # SHOWING LIFE SIGNAL ON THE SCREEN
  #   draw_counter += 1
  #   if draw_counter >= 7:
  #       draw_counter = 0
-        self.x, self.last_x, self.last_y = self.oled.live_pulse_screen(self.filtered_sample, self.x, self.y, self.last_x, self.last_y, self.screen_min, self.screen_max)
+        self.x, self.last_x, self.last_y = self.oled.live_pulse_screen(self.filtered_sample, self.x, self.y, self.last_x, self.last_y, self.screen_min, self.screen_max, self.life_BPM)
         self.now_screen = time.ticks_ms()
         if time.ticks_diff(self.now_screen, self.last_screen) >= 50: 
             self.oled.show()
@@ -119,10 +121,9 @@ class Sampling:
                 self.last_beat_time = self.now
                 
                 #calculating mean ppi in process for very last samples:
-                #if len(PPI_list)>5:
-                    #recent_PPI = PPI_list[-5:]
-                        #print("average of last 5 sec:", int(sum(recent_PPI) / len(recent_PPI)))    # SHOULD BE ON THE SCREEN, ITS MEAN OF LAST 10 BEATS
-                #print("time ms-", time.ticks_diff(now, last_beat_time))
+                if len(self.PPI_list)>1:
+                    self.mean = sum(self.PPI_list)/len(self.PPI_list)
+                    self.life_BPM = int(60000/self.mean)
                 
         if time.ticks_diff(self.now, self.led_timer) >= 150: # to turn led off in 150ms
             self.led.off()
@@ -141,10 +142,11 @@ class Sampling:
             #TIME:
             self.update_threshold()
 #-----------# TO STOP MEASUING
-     #       if self.button.value() == 0:
-    #            self.led.off()
-   #             self.tmr.deinit()
-  #              break
+            #if self.button.value() == 0:
+            #    self.led.off()
+            #    self.tmr.deinit()
+            #    self.PPI_list = [1]
+            #    return self.PPI_list
 #----------- 
             #READING VALUES:
             if not self.ia.samples.empty(): # Drain FIFO whenever data is available (prevents FIFO from filling up).
@@ -163,24 +165,21 @@ class Sampling:
                 self.before_previous = self.previous_value
                 self.previous_value = self.filtered_sample
             # #40 SEC: (35 + 5 sec of noise)
-                if self.absolute_time_ms > 40000:
+                if self.absolute_time_ms > 15000:
                     print("done")
                     print(self.PPI_list)
                     self.tmr.deinit()  #stop
                     self.led.off()
-                    break
+                    return self.PPI_list
             #-- SCREEN:
             self.draw_counter += 1
             if self.draw_counter >= 7: # we show every 7th sample on the screen
                 self.draw_counter = 0
-                self.pulse_screen()
+                self.pulse_screen(self.life_BPM)
              
-        return self.PPI_list
 
 
 #######------
     #TO RUN:
 #start_sampling = Sampling()
-#start_sampling.run_sampling()
-
-
+#print(start_sampling.run_sampling())

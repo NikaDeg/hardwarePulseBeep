@@ -81,13 +81,13 @@ class Database:
     def payloadRegisterDevice(self):
         return {
             "mac": self.realMac,
-            "device_name": config.deviceName
+            "device_name": "Pico 1"
             }
     
-    def payloadAddPatient(self):
+    def payloadAddPatient(self, patientName):
         return {
             "mac": self.realMac,
-            "patient_name": self.patientName
+            "patient_name": patientName
             }
     
     
@@ -175,3 +175,6 @@ class Database:
         return id
     
     
+    def getPatientList(self):
+        return self.saveHistory(config.requestPatientList, self.payloadListPatients())
+              

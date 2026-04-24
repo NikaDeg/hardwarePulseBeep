@@ -97,12 +97,12 @@ class Display:
     def kubios_results(self, hr, ppi, rmssd, sdnn, sns, pns):
         
         self.clear_all()
-        self.oled.text(f"Mean HR:{hr}", 0, 0)
-        self.oled.text(f"Mean PPI:{ppi}", 0, 9)
-        self.oled.text(f"RMSSD:{rmssd}", 0, 18)
-        self.oled.text(f"SDNN:{sdnn}", 0, 27)
-        self.oled.text(f"SNS:{sns}", 0, 36)
-        self.oled.text(f"PNS:{pns}", 0, 45)
+        self.oled.text(f"Mean HR:{hr:.0f}", 0, 0)
+        self.oled.text(f"Mean PPI:{ppi:.0f}", 0, 9)
+        self.oled.text(f"RMSSD:{rmssd:.2f}", 0, 18)
+        self.oled.text(f"SDNN:{sdnn:.2f}", 0, 27)
+        self.oled.text(f"SNS:{sns:.2f}", 0, 36)
+        self.oled.text(f"PNS:{pns:.2f}", 0, 45)
         self.oled.text("Press to RETURN", 0, 56)
         self.show()
         
@@ -111,16 +111,24 @@ class Display:
         with open(config.dataFile, "r") as file:
             #Reads all lines of file, and saves them to a list
             lines = file.readlines()
+            lines.reverse()
             
             y = 10
             self.clear_all()
-                
+            
             for i in range(len(lines)):
-               option = lines[i]
-               y = 10 + i * 10
-               self.oled.text(f"Measurement {i + 1}", 0, y, 1)
-               if i == history_index:
-                   self.oled.text("<-", 110, y)
+                option = lines[i]
+                y = 10 + i * 10
+                #Shows the date and time instead of just measurement1, 2 etc.
+#                 selected_history = lines[i]
+#                 data = json.loads(selected_history)
+#                 ntp = data["ntpStamp"]
+#                 date = f"{ntp[2]:02d}.{ntp[1]:02d}.{ntp[0]}"
+#                 time = f"{ntp[3]:02d}:{ntp[4]:02d}:{ntp[5]:02d}"
+#                 self.oled.text(f"{date} {time}", 0, y, 1)
+                self.oled.text(f"Mesurement {i + 1}", 0, y, 1)
+                if i == history_index:
+                    self.oled.text("<-", 110, y)
             
             self.show()
             
@@ -129,6 +137,7 @@ class Display:
         with open(config.dataFile, "r") as file:
             #Reads all lines of file, and saves them to a list
             lines = file.readlines()
+            lines.reverse()
             
             selected_history = lines[history_index]
             data = json.loads(selected_history) 
@@ -147,8 +156,8 @@ class Display:
             
             self.clear_all()
             self.oled.text(f"{date} {time}", 0, 0)
-            self.oled.text(f"Mean HR:{hr:.2f}", 0, 10)
-            self.oled.text(f"Mean PPI:{ppi:.2f}", 0, 19)
+            self.oled.text(f"Mean HR:{hr:.0f}", 0, 10)
+            self.oled.text(f"Mean PPI:{ppi:.0f}", 0, 19)
             self.oled.text(f"RMSSD:{rmssd:.2f}", 0, 28)
             self.oled.text(f"SDNN:{sdnn:.2f}", 0, 37)
             self.oled.text(f"SNS:{sns:.2f}", 0, 46)
@@ -179,4 +188,6 @@ class Display:
   
     
         
+
+
 

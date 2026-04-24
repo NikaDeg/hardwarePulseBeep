@@ -1,12 +1,18 @@
+import network
 from machine import Pin, I2C
 from ssd1306 import SSD1306_I2C
 import config
 import json
+import framebuf
+import user
+import wifi_signal
 
 class Display:
     def __init__(self):
         i2c = I2C(1, scl=Pin(15), sda=Pin(14), freq=400000)
         self.oled = SSD1306_I2C(128, 64, i2c)
+        self.image = framebuf.FrameBuffer(user.img, 8, 8, framebuf.MONO_VLSB)
+        self.image2 = framebuf.FrameBuffer(wifi_signal.img, 9, 8, framebuf.MONO_VLSB)
 
     def clear_all(self):
         self.oled.fill(0)
@@ -29,7 +35,32 @@ class Display:
                 self.oled.text("<-", 110, y)
                 
         self.show()
-    
+        
+    #For showing settings options
+    def showSettings(self, index):
+        self.clear_all()
+        self.oled.blit(self.image, 5, 20)
+        self.oled.text("Change user", 20, 20)
+        self.oled.blit(self.image2, 5, 40)
+        self.oled.text("Check Wifi", 20, 40)
+        if index == 0:
+            self.oled.text("<-", 110, 20)
+        else:
+            self.oled.text("<-", 110, 40)
+        
+        self.oled.show()
+        
+        
+    def checkWifi(self):
+        wifiStatus = network.WLAN(network.STA_IF)
+        self.clear_all()
+        self.oled.blit(self.image2, 60, 5)
+        if wifiStatus.isconnected():
+            self.oled.text("Is connected", 15, 30)
+        else:
+            self.oled.text("Not connected", 15, 30)
+        self.show()
+            
     
     # the main menu
     # here 'selected' - is the option of the menu selected by user
@@ -37,7 +68,7 @@ class Display:
     
     def main_menu(self, selected_option):
         self.clear_all()
-        options_list = ["1.Measure HR", "2.HRV Analysis", "3.Kubios", "4.History"]
+        options_list = ["1.Measure HR", "2.HRV Analysis", "3.Kubios", "4.History", "5.Settings"]
 
         for i in range(len(options_list)):
             option = options_list[i]
@@ -181,7 +212,8 @@ class Display:
             self.oled.text(f"PNS:{pns:.2f}", 0, 55)
             self.show() 
             
-            
+
+
     def live_pulse_screen(self, filtered_sample, x,y, last_x, last_y, screen_min, screen_max, bpm):
         y = 63 - int((filtered_sample - screen_min) * 63 / (screen_max - screen_min + 1)) 
         y = max(0, min(63, y))
@@ -194,10 +226,8 @@ class Display:
             self.oled.fill_rect(127, 0, 1, 64, 0)
             x = 127
             last_x = 126  #
-            # to place live BPI signal:
-        self.oled.fill_rect(1, 50, 52, 14, 0) 
+        self.oled.fill_rect(1, 50, 52, 14, 0)
         self.oled.text(f"{bpm}BPM", 1, 54, 1)
-            #-------
         return x, last_x, last_y
     
            

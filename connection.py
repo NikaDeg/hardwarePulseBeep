@@ -40,11 +40,12 @@ class Wifi:
 
 
 class MqttKubios:
-    def __init__(self, brokerIp, brokerPort, ppiList):
+    def __init__(self, brokerIp, brokerPort, ppiList, user):
         self.brokerIp = brokerIp
         self.brokerPort = brokerPort
         self.latestResponse = None
         self.ppiList = ppiList
+        self.user = user
         
     
     #Gets the real MAC address of the Pico
@@ -111,7 +112,7 @@ class MqttKubios:
     
     def _checkMessages(self, client, realMac):
         startTime = time.ticks_ms()
-        database = Database(realMac, "test4")   #Instance of Database class
+        database = Database(realMac, self.user)   #Instance of Database class
         
         #Loop that checks for incoming mqtt messages
         while True:
@@ -128,10 +129,6 @@ class MqttKubios:
                 
                 #Code for Level 4
                 database.saveHistory(config.requestTopicDatabase, database.payloadRegisterDevice())   #Registers device in database
-                
-                #Should only be called when a new patient is registered, on one of first pages when selecting patient
-                #IF WE HAVE TIME
-                #database.saveHistory(config.registerPatient, database.payloadAddPatient())   #Registers patient
                 
                 patientId = database.getPatientId()  #Gets patient list
                 #Saves new data to database
@@ -191,25 +188,19 @@ class MqttKubios:
             print("Data sent:", hrvData)
         except Exception as e:
             print(f"Failed to send MQTT message: {e}")
-
-
-
-#MAIN
+    
+    
+    
+    def createPatients(self, wlan):
+        realMac = self.realMac(wlan)
+        database = Database(realMac, None)
+        #Registers device in database
+        database.saveHistory(config.requestTopicDatabase, database.payloadRegisterDevice())   
+        patientNames = ["Veranika", "Maria", "Hanna"]
+        #Registers patient
+        for i in range(len(patientNames)):
+            database.saveHistory(config.registerPatient, database.payloadAddPatient(patientNames[i]))
             
-
-# try:
-#     #Creates wlan instance, and connects the Pico to Wifi
-#     wlan = Wifi(config.ssid, config.password)
-#     realWlan = wlan.connectWifi()
-# except Exception as e:
-#     print(f"Failed to connect to WiFi: {e}")
-# else:
-#     #Sends HRV data over MQTT
-#     mqttClient = MqttKubios(config.brokerIp, config.brokerPort)
-# #    mqttClient.run(realWlan)
-#     mqttClient.simpleMqtt("Hello", realWlan)
-# 
-
-
+ 
 
 

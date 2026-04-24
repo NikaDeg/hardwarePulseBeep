@@ -6,6 +6,8 @@ from display import Display
 from sampling import Sampling    ####################
 from processing import Processing ###################
 micropython.alloc_emergency_exception_buf(200)
+from connection import MqttKubios, Wifi
+import config
 
 class Encoder:
     def __init__(self, a, b):
@@ -73,7 +75,8 @@ class Menu:
         self.menu_index = 0
         self.last_menu_index = -1
         
-
+        #Filtered PPI list
+        self.filtered_PPI_list = []
 
     def check_button(self):
         
@@ -112,16 +115,18 @@ class Menu:
                     self.state = self.second_results
                     
                 else:
-                    self.state = self.collecting     
+                    self.state = self.kubios_results     
         
             elif self.state == self.collecting:
-                self.state = self.sending     
+                self.state = self.sending
+    
 
             elif self.state == self.sending:
                 if self.menu_index == self.HRV_analysis_index :
                     self.state = self.second_results
                 else:
                     self.state = self.kubios_results
+                    self.display.sending()
             
             elif self.state == self.history:
                 self.state = self.history_results
@@ -155,6 +160,7 @@ class Menu:
 
         elif self.state == self.collecting:  
             self.display.collecting()
+            
 
         elif self.state == self.sending: 
             self.display.sending()
@@ -176,11 +182,19 @@ class Menu:
             SDNN = processing.calculate_SDNN(processing.PPI_list_unfiltered)
             #(self, hr, ppi, rmssd, sdnn):
             self.display.second_option_results(bpm, mean_PPI_value, RMSSD, SDNN) ######
+            
+            realWlan = self.connectWifi()
+            hrvData = [bpm, mean_PPI_value, RMSSD, SDNN]
+            MqttKubios(config.brokerIp, config.brokerPort, self.filtered_PPI_list).simpleMqtt(hrvData, realWlan)
     
         elif self.state == self.kubios_results:
-            #info to add
-            self.display.kubios_results(22, 44, 56, 77, 665, 1)
-    
+            sampling_PPI_list = Sampling().run_sampling()
+            self.filtered_PPI_list = Processing(sampling_PPI_list).filtering_PPI_list(sampling_PPI_list)
+            self.display.sending()
+            #Gets wlan to be sent to kubios part later, and connects to Wifi
+            realWlan = self.connectWifi()
+            #Sends data to Kubios
+            MqttKubios(config.brokerIp, config.brokerPort, self.filtered_PPI_list).run(realWlan)
     
         elif self.state == self.history and self.state != self.last_state:
             #reset indexes to select first history
@@ -201,22 +215,39 @@ class Menu:
     def show_history_list(self, count):
         self.state = self.history
     
+    
+    #Connects to Wifi
+    def connectWifi(self):
+        #Connecting to Wifi
+        try:
+            #Creates wlan instance, and connects the Pico to Wifi
+            wlan = Wifi(config.ssid, config.password)
+            realWlan = wlan.connectWifi()
+            return realWlan
+        except Exception as e:
+            print(f"Failed to connect to WiFi: {e}")
+    
+    
     def run(self):
         self.check_button()
         self.check_states()
         
-
-#initializing
+    
         
-oled = Display()
-rot_encoder = Encoder(10, 11)
-button = Button(12)
-menu = Menu(oled, rot_encoder, button)
 
-#MAIN LOOP
+# #initializing
+#         
+# oled = Display()
+# rot_encoder = Encoder(10, 11)
+# button = Button(12)
+# menu = Menu(oled, rot_encoder, button)
+# 
+# #MAIN LOOP
+# 
+# while True:
+#     menu.run()
+#                 
+# 
 
-while True:
-    menu.run()
-                
 
 

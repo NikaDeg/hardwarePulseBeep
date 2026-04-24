@@ -55,47 +55,6 @@ class FileHandling:
 
 
 
-class History:
-    def __init__(self):
-        self.oled = Display().oled
-        
-#     def historyList(self):
-#         #Reading file
-#         with open(config.dataFile, "r") as file:
-#             #Reads all lines of file, and saves them to a list
-#             lines = file.readlines()
-#             
-#             y = 10
-#             self.oled.fill(0)
-#             #Displays all Kubios responses
-#             for i in range(0, len(lines)):
-#                 self.oled.text(f"Measurement {i + 1}", 0, y, 1)
-#                 y += 10
-#             
-#             self.oled.show()
-#             time.sleep(2)
-#             self._showData(0)
-            
-    def _showData(self, index):
-        with open(config.dataFile, "r") as file:
-            lines = file.readlines()
-            #The response we want to access data from, converted from string to a dictionary
-            lines.reverse()
-            data = json.loads(lines[index])
-            
-            ntpStamp = data["ntpStamp"]
-            meanHr = data["data"]["analysis"]["mean_hr_bpm"]
-            meanPpi = data["data"]["analysis"]["mean_rr_ms"]
-            rmssd = data["data"]["analysis"]["rmssd_ms"]
-            sdnn = data["data"]["analysis"]["sdnn_ms"]
-            sns = data["data"]["analysis"]["sns_index"]
-            pns = data["data"]["analysis"]["pns_index"]
-            
-            #Calling history_results from Display class to show results
-            Display().history_results(ntpStamp[:3], ntpStamp[3:5] , meanHr, meanPpi, rmssd, sdnn, sns, pns)
-
-
-
 
 class Database:
     def __init__(self, mac, patientName):
@@ -205,10 +164,7 @@ class Database:
     #Gives the ID for existing patient
     def getPatientId(self):
         dataList = self.saveHistory(config.requestPatientList, self.payloadListPatients())
-        print("dataList", dataList)
-        print(self.latestResponse)
         patientList = dataList["data"]
-        print("patientList", patientList)
 
         id = None
         for i in range(len(patientList)):

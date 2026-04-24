@@ -5,7 +5,7 @@ import ubinascii
 from umqtt.simple import MQTTClient
 import config
 from display import Display
-from storage import FileHandling, Database, History
+from storage import FileHandling, Database
 import ntptime
 
 #Wi-Fi - connection
@@ -40,10 +40,11 @@ class Wifi:
 
 
 class MqttKubios:
-    def __init__(self, brokerIp, brokerPort):
+    def __init__(self, brokerIp, brokerPort, ppiList):
         self.brokerIp = brokerIp
         self.brokerPort = brokerPort
         self.latestResponse = None
+        self.ppiList = ppiList
         
     
     #Gets the real MAC address of the Pico
@@ -80,10 +81,7 @@ class MqttKubios:
         return {
             "mac": macAddress,     #Pico's identity, real MAC address
             "type": "RRI",         #means data contains PPI values
-            "data": [
-                828, 836, 852, 760, 800, 796, 856, 824, 808, 776,
-                724, 816, 800, 812, 812, 812, 756, 820, 812, 800
-                ],
+            "data": self.ppiList,
             "analysis": {"type": "readiness"}   #requests readiness analysis
             }
     
@@ -107,7 +105,7 @@ class MqttKubios:
         
         #Calling kubios_results from display class to show results
         Display().kubios_results(meanHr, meanPpi, rmssd, sdnn, sns, pns)
-        
+
     
     
     
@@ -135,10 +133,9 @@ class MqttKubios:
                 #IF WE HAVE TIME
                 #database.saveHistory(config.registerPatient, database.payloadAddPatient())   #Registers patient
                 
-                #patientId = database.getPatientId()  #Gets patient list
+                patientId = database.getPatientId()  #Gets patient list
                 #Saves new data to database
-                #database.saveHistory(config.saveMeasurements, database.payloadAddMeasurements(patientId, self.latestResponse))
-                Display().history()
+                database.saveHistory(config.saveMeasurements, database.payloadAddMeasurements(patientId, self.latestResponse))
                 break
     
             #Stops waiting if the timeout is exceeded
@@ -178,9 +175,11 @@ class MqttKubios:
         #Disconnect after work is done
         client.disconnect()
         print("Done")
-        
         #Print results to screen has to come here
-        #self.toScreen()
+        self.toScreen()
+        
+        return True
+        
         
         
     def simpleMqtt(self, hrvData, wlan):
@@ -188,8 +187,8 @@ class MqttKubios:
         client = self.createClient(realMac)
         client.connect(clean_session = True)
         try:
-            client.publish(config.requestTopic, hrvData)
-            print("Data sent")
+            client.publish(config.requestTopic, json.dumps(hrvData))
+            print("Data sent:", hrvData)
         except Exception as e:
             print(f"Failed to send MQTT message: {e}")
 
@@ -198,17 +197,18 @@ class MqttKubios:
 #MAIN
             
 
-try:
-    #Creates wlan instance, and connects the Pico to Wifi
-    wlan = Wifi(config.ssid, config.password)
-    realWlan = wlan.connectWifi()
-except Exception as e:
-    print(f"Failed to connect to WiFi: {e}")
-else:
-    #Sends HRV data over MQTT
-    mqttClient = MqttKubios(config.brokerIp, config.brokerPort)
-#    mqttClient.run(realWlan)
-    mqttClient.simpleMqtt("Hello", realWlan)
+# try:
+#     #Creates wlan instance, and connects the Pico to Wifi
+#     wlan = Wifi(config.ssid, config.password)
+#     realWlan = wlan.connectWifi()
+# except Exception as e:
+#     print(f"Failed to connect to WiFi: {e}")
+# else:
+#     #Sends HRV data over MQTT
+#     mqttClient = MqttKubios(config.brokerIp, config.brokerPort)
+# #    mqttClient.run(realWlan)
+#     mqttClient.simpleMqtt("Hello", realWlan)
+# 
 
 
 

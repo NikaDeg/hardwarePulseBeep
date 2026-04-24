@@ -165,7 +165,7 @@ class Sampling:
                 self.before_previous = self.previous_value
                 self.previous_value = self.filtered_sample
             # #40 SEC: (35 + 5 sec of noise)
-                if self.absolute_time_ms > 15000:
+                if self.absolute_time_ms > 40000:
                     print("done")
                     print(self.PPI_list)
                     self.tmr.deinit()  #stop

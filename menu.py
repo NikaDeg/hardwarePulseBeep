@@ -125,10 +125,8 @@ class Menu:
                 else:
                     self.state = self.kubios_results     
         
-            elif self.state == self.collecting:
-                self.state = self.sending
+            elif self.state == self.collecting: self.state = self.sending
     
-
             elif self.state == self.sending:
                 if self.menu_index == self.HRV_analysis_index :
                     self.state = self.second_results
@@ -136,43 +134,37 @@ class Menu:
                     self.state = self.kubios_results
                     self.display.sending()
             
-            elif self.state == self.history:
-                self.state = self.history_results
+            elif self.state == self.history: self.state = self.history_results
                 
             elif self.state == self.first_results or self.state == self.second_results or self.state == self.kubios_results or self.state == self.history_results:
                 self.state = self.main_menu
                 
             elif self.state == self.user_selection:
-                self.user = self.patient_names[self.menu_index]
-                self.menu_index = 0
-                print(self.user)
-                self.state = self.main_menu
+                #sets username as long as patient_names is not an empty list
+                if not self.patient_names == []:
+                    self.user = self.patient_names[self.menu_index]
+                    self.menu_index = 0
+                self.state = self.main_menu    #Sets new state to main menu
             
             elif self.state == self.settings_page:
+                #Index 0 means that user wants to change user, and index 1 means that user wants to check wifi connection
                 if self.menu_index == 0:
                     self.state = self.user_selection
                 else:
                     self.state = self.checkWifi
             
-            elif self.state == self.checkWifi:
-                self.state = self.main_menu
+            elif self.state == self.checkWifi: self.state = self.main_menu
   
-    def buttonPressed1(self):
-        pass
     
     def check_states(self):
         
         #do nothing if state or menu_index did not change
-        if self.state == self.last_state and self.menu_index == self.last_menu_index:
-            return
+        if self.state == self.last_state and self.menu_index == self.last_menu_index: return
         
         #here what states are actually do + drawings
-                    
-        if self.state == self.main_menu:
-            self.display.main_menu(self.menu_index)
+        if self.state == self.main_menu: self.display.main_menu(self.menu_index)
         
-        elif self.state == self.instructions:
-            self.display.instructions()
+        elif self.state == self.instructions: self.display.instructions()
 
         elif self.state == self.first_results:
             # START MEASURING AND COLLECT NEEDED VARIABLES:
@@ -184,12 +176,6 @@ class Menu:
             bpm_first_result = int(processing.calculate_BPM(processing.PPI_list_unfiltered))
             self.display.first_option_results(bpm_first_result)
 
-        elif self.state == self.collecting:  
-            self.display.collecting()
-            
-
-        elif self.state == self.sending: 
-            self.display.sending()
             
         elif self.state == self.second_results:
             # START MEASURING AND COLLECT NEEDED VARIABLES:
@@ -210,17 +196,21 @@ class Menu:
             self.display.second_option_results(bpm, mean_PPI_value, RMSSD, SDNN) ######
             
             realWlan = self.connectWifi()
-            hrvData = [bpm, mean_PPI_value, RMSSD, SDNN]
-            MqttKubios(config.brokerIp, config.brokerPort, self.filtered_PPI_list).simpleMqtt(hrvData, realWlan)
+            if realWlan is not None:
+                hrvData = [bpm, mean_PPI_value, RMSSD, SDNN]
+                MqttKubios(config.brokerIp, config.brokerPort, self.filtered_PPI_list, self.user).simpleMqtt(hrvData, realWlan)
     
         elif self.state == self.kubios_results:
-            sampling_PPI_list = Sampling().run_sampling()
-            self.filtered_PPI_list = Processing(sampling_PPI_list).filtering_PPI_list(sampling_PPI_list)
+            sampling_PPI_list = Sampling().run_sampling()  #Unfiltered PPI list from sampling of 40 seconds
+            self.filtered_PPI_list = Processing(sampling_PPI_list).filtering_PPI_list(sampling_PPI_list)   #Filters the unfiltered list that was collected
             self.display.sending()
             #Gets wlan to be sent to kubios part later, and connects to Wifi
             realWlan = self.connectWifi()
-            #Sends data to Kubios
-            MqttKubios(config.brokerIp, config.brokerPort, self.filtered_PPI_list, self.user).run(realWlan)
+            if realWlan is not None:
+                #Sends data to Kubios as long as the device is actually connected to Wifi
+                MqttKubios(config.brokerIp, config.brokerPort, self.filtered_PPI_list, self.user).run(realWlan)
+            else:
+                self.display.kubios_error()  #Displays error page if wifi is not connected
     
         elif self.state == self.history and self.state != self.last_state:
             #reset indexes to select first history
@@ -228,22 +218,23 @@ class Menu:
             self.last_menu_index = 0
             self.display.show_history_list(self.menu_index)
             
-        elif self.state == self.history and self.menu_index != self.last_menu_index:
-            self.display.show_history_list(self.menu_index)
+        elif self.state == self.history and self.menu_index != self.last_menu_index: self.display.show_history_list(self.menu_index)
                     
-        elif self.state == self.history_results:
-            self.display.show_history(self.menu_index)
+        elif self.state == self.history_results: self.display.show_history(self.menu_index)
             
         elif self.state == self.user_selection:
-            if self.menu_index > 2: self.menu_index = 2
-            self.display.user_selection(self.menu_index, self.patient_names)
+            #Was not connected to Wifi if patient_names is an empty list. Will display user selection page if device connected to wifi
+            if self.patient_names == []:
+                self.display.wifiNotConnected()
+            else:
+                if self.menu_index > 2: self.menu_index = 2
+                self.display.user_selection(self.menu_index, self.patient_names)
             
         elif self.state == self.settings_page:
             if self.menu_index > 1: self.menu_index = 1
             self.display.showSettings(self.menu_index)
             
-        elif self.state == self.checkWifi:
-            self.display.checkWifi()
+        elif self.state == self.checkWifi: self.display.checkWifi()
     
         self.last_state = self.state
         self.last_menu_index = self.menu_index
@@ -266,14 +257,25 @@ class Menu:
     
     #Get patient name that the user chooses
     def get_users(self):
-        realWlan = self.connectWifi()
-        realMac = MqttKubios(config.brokerIp, config.brokerPort, None, None).realMac(realWlan)
-        patientList = Database(realMac, None).getPatientList()
-        patientNames =  []
-        for i in range(len(patientList["data"])):
-            patientNames.append(patientList["data"][i]["Name"])    
+        self.display.connectingWifi()
+        realWlan = self.connectWifi()  #Tries to connect to Wifi
         
-        return patientNames
+        if not(realWlan and realWlan.isconnected()):  #Will return empty list if wifi failed to connect
+            print("Wifi connection failed")
+            return []
+        #If wifi was conncted successfully, it will try to retrieve the list of patients from Kubios, and save it to self.patient_names    
+        try:
+            realMac = MqttKubios(config.brokerIp, config.brokerPort, None, None).realMac(realWlan)
+            patientList = Database(realMac, None).getPatientList()
+            if patientList is None or "data" not in patientList:
+                return []
+            patientNames =  []
+            for i in range(len(patientList["data"])):
+                patientNames.append(patientList["data"][i]["Name"])    
+            return patientNames
+        except:
+            print("Could not connect to Wifi")
+            return []
     
     def run(self):
         self.check_button()

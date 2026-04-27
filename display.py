@@ -50,9 +50,9 @@ class Display:
         
         self.oled.show()
         
-        
+    #Display that shows wether the device is connected to Wifi or not when choosing that option in settings
     def checkWifi(self):
-        wifiStatus = network.WLAN(network.STA_IF)
+        wifiStatus = network.WLAN(network.STA_IF)  #Gets the Wifi status
         self.clear_all()
         self.oled.blit(self.image2, 60, 5)
         if wifiStatus.isconnected():
@@ -61,6 +61,21 @@ class Display:
             self.oled.text("Not connected", 15, 30)
         self.show()
             
+    
+    #Display that is shown if wifi connection failes
+    def wifiNotConnected(self):
+        print("in wifiNotConnected")
+        self.clear_all()
+        self.oled.text("WiFi connection", 5, 25, 1)
+        self.oled.text("failed", 40, 35, 1)
+        self.show()
+        
+    #Display that shows whilst device is connecting to wifi when starting up
+    def connectingWifi(self):
+        self.clear_all()
+        self.oled.text("Connecting to", 5, 25, 1)
+        self.oled.text("WiFi...", 40, 35, 1)
+        self.show()
     
     # the main menu
     # here 'selected' - is the option of the menu selected by user
@@ -100,7 +115,7 @@ class Display:
         self.clear_all()
         self.oled.text(f"Heart Rate:", 20, 8)
         self.oled.text(f"{bpm} BPM", 33, 20)
-        self.oled.text("Press to STOP", 10, 48)
+        self.oled.text("Press to RETURN", 10, 48)
         self.show()
 
     # 2nd menu option screen1
@@ -213,7 +228,7 @@ class Display:
             self.show() 
             
 
-
+    #Display for the live pulse signal
     def live_pulse_screen(self, filtered_sample, x,y, last_x, last_y, screen_min, screen_max, bpm):
         y = 63 - int((filtered_sample - screen_min) * 63 / (screen_max - screen_min + 1)) 
         y = max(0, min(63, y))

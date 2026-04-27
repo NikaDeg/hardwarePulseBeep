@@ -8,12 +8,6 @@ from display import Display
 from storage import FileHandling, Database
 import ntptime
 
-#Wi-Fi - connection
-#MQTT
-#Kubios communication
-
-
-
 
 
 class Wifi:
@@ -24,14 +18,15 @@ class Wifi:
     def connectWifi(self):
         wlan = network.WLAN(network.STA_IF)
         wlan.active(True)
-        
+        startTime = time.ticks_ms()
         #If not already connected, then connect
         if not wlan.isconnected():
             print("Connecting to Wi-Fi...")
             wlan.connect(self.ssid, self.password)
-            
-            #Watis until Pico is connected, waits for 250ms per iteration
+            #Waits until Pico is connected, waits for 250ms per iteration
             while not wlan.isconnected():
+                if time.ticks_diff(time.ticks_ms(), startTime) > 10000:  #If the connection exceeds 10 seconds, the method will return None, which means that the connection failed
+                    return None
                 time.sleep_ms(250)
         print("Wi-Fi connected:", wlan.ifconfig()[0])
         return wlan
@@ -117,29 +112,29 @@ class MqttKubios:
         #Loop that checks for incoming mqtt messages
         while True:
             client.check_msg()
-            
             #Will print the response to the console and save it to a file,
             #if the response is valid and MAC address matches Pico's
             if self.latestResponse and self.latestResponse.get("mac") == realMac:
                 print("Response received!")
-                #Code for Level 3
+                #Gets the NTP timestamp, and saves it to data
                 ntptime.settime()     
                 realTime = time.localtime(time.time() + 3*3600)  #UTC + 3 hours for Finish timezone
                 FileHandling(self.latestResponse, realTime).saveData()
                 
-                #Code for Level 4
                 database.saveHistory(config.requestTopicDatabase, database.payloadRegisterDevice())   #Registers device in database
                 
                 patientId = database.getPatientId()  #Gets patient list
-                #Saves new data to database
-                database.saveHistory(config.saveMeasurements, database.payloadAddMeasurements(patientId, self.latestResponse))
+                #Saves new data to database, checks that self.user is not None
+                #Would be None if device suddenly connects to Wifi after starting up, and therefore the user is not chosen yet
+                if self.user != None:
+                    database.saveHistory(config.saveMeasurements, database.payloadAddMeasurements(patientId, self.latestResponse))
+                self.toScreen()
                 break
-    
             #Stops waiting if the timeout is exceeded
             #Will change it to print message to screen instead
             if time.ticks_diff(time.ticks_ms(), startTime) > config.timeoutMs:
-                raise RuntimeError("Timed out while waiting for kubios/response")  
-    
+                Display().kubios_error()
+                break
             #Small delay so the loop does not run too aggressively.
             time.sleep_ms(200)
             
@@ -173,12 +168,12 @@ class MqttKubios:
         client.disconnect()
         print("Done")
         #Print results to screen has to come here
-        self.toScreen()
+        
         
         return True
         
         
-        
+    #Sends hrvData over MQTT without waiting for any response, code for Level 2 requirements
     def simpleMqtt(self, hrvData, wlan):
         realMac = self.realMac(wlan)
         client = self.createClient(realMac)
@@ -190,7 +185,7 @@ class MqttKubios:
             print(f"Failed to send MQTT message: {e}")
     
     
-    
+    #Creates patients which are hardcoded. Only ran once, to register the three usernames in Database
     def createPatients(self, wlan):
         realMac = self.realMac(wlan)
         database = Database(realMac, None)
@@ -202,5 +197,7 @@ class MqttKubios:
             database.saveHistory(config.registerPatient, database.payloadAddPatient(patientNames[i]))
             
  
+
+
 
 

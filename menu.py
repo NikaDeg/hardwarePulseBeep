@@ -95,7 +95,7 @@ class Menu:
                 move = self.encoder.fifo.get()
                 self.menu_index += move
                 
-                last_menu_index = 3 if self.state == self.main_menu else 4
+                last_menu_index = 3 #if self.state == self.main_menu else 4
 
                 if self.menu_index < 0:
                     self.menu_index = 0

@@ -88,11 +88,13 @@ class Display:
         for i in range(len(options_list)):
             option = options_list[i]
             y = 10 + i * 10
-
-            self.oled.text(option, 0, y)
-
+            
+            #highlighting selected option
             if i == selected_option:
-                self.oled.text("<-", 110, y)
+                self.oled.fill_rect(0, y-1, 128, 10, 1)  
+                self.oled.text(option, 0, y, 0)
+            else:
+                self.oled.text(option, 0, y, 1)
 
         self.show()
             
@@ -182,16 +184,13 @@ class Display:
             for i in range(len(lines)):
                 option = lines[i]
                 y = 10 + i * 10
-                #Shows the date and time instead of just measurement1, 2 etc.
-#                 selected_history = lines[i]
-#                 data = json.loads(selected_history)
-#                 ntp = data["ntpStamp"]
-#                 date = f"{ntp[2]:02d}.{ntp[1]:02d}.{ntp[0]}"
-#                 time = f"{ntp[3]:02d}:{ntp[4]:02d}:{ntp[5]:02d}"
-#                 self.oled.text(f"{date} {time}", 0, y, 1)
-                self.oled.text(f"Mesurement {i + 1}", 0, y, 1)
+                
+                #highlighted selected option 
                 if i == history_index:
-                    self.oled.text("<-", 110, y)
+                    self.oled.fill_rect(0, y-1, 128, 10, 1)
+                    self.oled.text(f"Measurement {i + 1}", 0, y, 0)
+                else:
+                    self.oled.text(f"Measurement {i + 1}", 0, y, 1)
             
             self.show()
             
@@ -245,14 +244,4 @@ class Display:
         self.oled.text(f"{bpm}BPM", 1, 54, 1)
         return x, last_x, last_y
     
-           
         
-        
-        
-
-  
-    
-        
-
-
-

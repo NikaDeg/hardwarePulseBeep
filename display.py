@@ -6,6 +6,7 @@ import json
 import framebuf
 import user
 import wifi_signal
+import heart_logo
 
 class Display:
     def __init__(self):
@@ -13,7 +14,9 @@ class Display:
         self.oled = SSD1306_I2C(128, 64, i2c)
         self.image = framebuf.FrameBuffer(user.img, 8, 8, framebuf.MONO_VLSB)
         self.image2 = framebuf.FrameBuffer(wifi_signal.img, 9, 8, framebuf.MONO_VLSB)
-
+        self.image3 = framebuf.FrameBuffer(heart_logo.img_logo, 128, 64, framebuf.MONO_HLSB)
+        
+        
     def clear_all(self):
         self.oled.fill(0)
 
@@ -70,11 +73,10 @@ class Display:
         self.oled.text("failed", 40, 35, 1)
         self.show()
         
-    #Display that shows whilst device is connecting to wifi when starting up
+    #Display that shows when starting up
     def connectingWifi(self):
         self.clear_all()
-        self.oled.text("Connecting to", 5, 25, 1)
-        self.oled.text("WiFi...", 40, 35, 1)
+        self.oled.blit(self.image3, 0, 0)
         self.show()
     
     # the main menu

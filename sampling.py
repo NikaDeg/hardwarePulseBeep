@@ -32,6 +32,7 @@ class Sampling:
         self.tmr = Piotimer(mode=Piotimer.PERIODIC, freq=SAMPLE_RATE, callback=self.ia.handler)
                 # BUTTON VARIABLE- to stop measuring and back to main menu
         self.button = Pin(12, Pin.IN, Pin.PULL_UP) 
+        self.button_released = False
                 #LED VARIABLES
         self.led = Led(20)
         self.led.brightness(1)

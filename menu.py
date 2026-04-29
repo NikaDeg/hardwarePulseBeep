@@ -306,8 +306,3 @@ class Menu:
     def run(self):
         self.check_button()
         self.check_states()
-        
-
-
-
-

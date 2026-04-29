@@ -221,7 +221,7 @@ class Menu:
                     MqttKubios(config.brokerIp, config.brokerPort, self.filtered_PPI_list, self.user).simpleMqtt(hrvData, realWlan)
 
         elif self.state == self.kubios_results:
-            sampling_PPI_list = Sampling().run_sampling()  #Unfiltered PPI list from sampling of 40 seconds
+            sampling_PPI_list = Sampling().run_sampling(self.return_button)  #Unfiltered PPI list from sampling of 40 seconds
             if sampling_PPI_list == [1]:
                 self.button.pressed = False
                 self.display.sample_interrupt()

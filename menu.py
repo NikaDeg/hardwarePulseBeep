@@ -186,7 +186,7 @@ class Menu:
         elif self.state == self.first_results: #														
             # START MEASURING:
             sampling = Sampling()
-            sampling_PPI_list = sampling.run_sampling()
+            sampling_PPI_list = sampling.run_sampling(self.return_button)
             
             if sampling_PPI_list == [1]: #interrupded
                 self.button.pressed = False
@@ -201,7 +201,7 @@ class Menu:
         elif self.state == self.second_results:																					
             #MEASURING:
             sampling = Sampling()
-            sampling_PPI_list = sampling.run_sampling()
+            sampling_PPI_list = sampling.run_sampling(self.return_button)
             
             if sampling_PPI_list == [1]: #interrupded
                 self.button.pressed = False

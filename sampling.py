@@ -31,7 +31,8 @@ class Sampling:
         self.ia = isr_adc(PIN_ADC0)
         self.tmr = Piotimer(mode=Piotimer.PERIODIC, freq=SAMPLE_RATE, callback=self.ia.handler)
                 # BUTTON VARIABLE- to stop measuring and back to main menu
-        self.button = Pin(12, Pin.IN, Pin.PULL_UP) 
+        self.button = Pin(12, Pin.IN, Pin.PULL_UP)
+        self.button_released = False
                 #LED VARIABLES
         self.led = Led(20)
         self.led.brightness(1)
@@ -137,18 +138,24 @@ class Sampling:
         else:
             self.bottom_thresh_buffer = 0           
         
-    def run_sampling(self): # MAIN LOOP TO COLLECT SAMPLES:
+    def run_sampling(self, interrupt_button = None): # MAIN LOOP TO COLLECT SAMPLES:
         while True:
+            #for interrupting by SW0
+            if interrupt_button and interrupt_button.is_pressed():
+                self.tmr.deinit()
+                return[1]
+        
             #TIME:
             self.update_threshold()
-#-----------# TO STOP MEASUING
-            if self.button.value() == 1: #button should be relesed 
-                self.button_released = True
-            if self.button_released == True and self.button.value() == 0: #button pressed again to stop
-                self.led.off()
-                self.tmr.deinit()
-                self.PPI_list = [1]
-                return self.PPI_list
+#             for now interruption only with SW0
+# #-----------# TO STOP MEASUING
+#             if self.button.value() == 1: #button should be relesed 
+#                 self.button_released = True
+#             if self.button_released == True and self.button.value() == 0: #button pressed again to stop
+#                 self.led.off()
+#                 self.tmr.deinit()
+#                 self.PPI_list = [1]
+#                 return self.PPI_list
 #----------- 
             #READING VALUES:
             if not self.ia.samples.empty(): # Drain FIFO whenever data is available (prevents FIFO from filling up).

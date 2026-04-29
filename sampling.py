@@ -142,11 +142,13 @@ class Sampling:
             #TIME:
             self.update_threshold()
 #-----------# TO STOP MEASUING
-            #if self.button.value() == 0:
-            #    self.led.off()
-            #    self.tmr.deinit()
-            #    self.PPI_list = [1]
-            #    return self.PPI_list
+            if self.button.value() == 1: #button should be relesed 
+                self.button_released = True
+            if self.button_released == True and self.button.value() == 0: #button pressed again to stop
+                self.led.off()
+                self.tmr.deinit()
+                self.PPI_list = [1]
+                return self.PPI_list
 #----------- 
             #READING VALUES:
             if not self.ia.samples.empty(): # Drain FIFO whenever data is available (prevents FIFO from filling up).

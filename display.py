@@ -244,4 +244,8 @@ class Display:
         self.oled.text(f"{bpm}BPM", 1, 54, 1)
         return x, last_x, last_y
     
-        
+    def sample_interrupt(self):
+        self.clear_all()
+        self.oled.text("MEASURING IS", 15, 19)
+        self.oled.text("INTERRUPTED", 17, 32)
+        self.show()

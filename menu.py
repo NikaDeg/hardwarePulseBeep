@@ -175,52 +175,59 @@ class Menu:
         
         elif self.state == self.instructions: self.display.instructions()
 
-        elif self.state == self.first_results:
-            # START MEASURING AND COLLECT NEEDED VARIABLES:
-            sampling = Sampling()
-            sampling_PPI_list = sampling.run_sampling()
-            # PROCESS COLLECTED DATA
-            processing = Processing(sampling_PPI_list)            
-
-            bpm_first_result = int(processing.calculate_BPM(processing.PPI_list_unfiltered))
-            self.display.first_option_results(bpm_first_result)
-
-            
-        elif self.state == self.second_results:
-            # START MEASURING AND COLLECT NEEDED VARIABLES:
+        elif self.state == self.first_results: #														
+            # START MEASURING:
             sampling = Sampling()
             sampling_PPI_list = sampling.run_sampling()
             
-            # CONDITION FOR STOPPED SAMPLING?????:
-            #    self.state = self.main_menu
+            if sampling_PPI_list == [1]: #interrupded
+                self.button.pressed = False
+                self.display.sample_interrupt()
+                
+            else:    # PROCESS COLLECTED DATA
+                processing = Processing(sampling_PPI_list)            
+                bpm_first_result = int(processing.calculate_BPM(processing.PPI_list_unfiltered))
+                self.display.first_option_results(bpm_first_result)
             
-            # PROCESS COLLECTED DATA
-            processing = Processing(sampling_PPI_list)
+        #####################
+        elif self.state == self.second_results:																					
+            #MEASURING:
+            sampling = Sampling()
+            sampling_PPI_list = sampling.run_sampling()
             
-            bpm = int(processing.calculate_BPM(processing.PPI_list_unfiltered))
-            mean_PPI_value = int(processing.calculate_mean_PPI(processing.PPI_list_unfiltered))
-            RMSSD = processing.calculate_RMSSD(processing.PPI_list_unfiltered)
-            SDNN = processing.calculate_SDNN(processing.PPI_list_unfiltered)
-            #(self, hr, ppi, rmssd, sdnn):
-            self.display.second_option_results(bpm, mean_PPI_value, RMSSD, SDNN) ######
-            
-            realWlan = self.connectWifi()
-            if realWlan is not None:
-                hrvData = [bpm, mean_PPI_value, RMSSD, SDNN]
-                MqttKubios(config.brokerIp, config.brokerPort, self.filtered_PPI_list, self.user).simpleMqtt(hrvData, realWlan)
-    
+            if sampling_PPI_list == [1]: #interrupded
+                self.button.pressed = False
+                self.display.sample_interrupt()
+            else: # PROCESS COLLECTED DATA
+                processing = Processing(sampling_PPI_list)
+                bpm = int(processing.calculate_BPM(processing.PPI_list_unfiltered))
+                mean_PPI_value = int(processing.calculate_mean_PPI(processing.PPI_list_unfiltered))
+                RMSSD = processing.calculate_RMSSD(processing.PPI_list_unfiltered)
+                SDNN = processing.calculate_SDNN(processing.PPI_list_unfiltered)
+                #(self, hr, ppi, rmssd, sdnn):
+                self.display.second_option_results(bpm, mean_PPI_value, RMSSD, SDNN) ######
+                
+                realWlan = self.connectWifi()
+                if realWlan is not None:
+                    hrvData = [bpm, mean_PPI_value, RMSSD, SDNN]
+                    MqttKubios(config.brokerIp, config.brokerPort, self.filtered_PPI_list, self.user).simpleMqtt(hrvData, realWlan)
+
         elif self.state == self.kubios_results:
             sampling_PPI_list = Sampling().run_sampling()  #Unfiltered PPI list from sampling of 40 seconds
-            self.filtered_PPI_list = Processing(sampling_PPI_list).filtering_PPI_list(sampling_PPI_list)   #Filters the unfiltered list that was collected
-            self.display.sending()
-            #Gets wlan to be sent to kubios part later, and connects to Wifi
-            realWlan = self.connectWifi()
-            if realWlan is not None:
-                #Sends data to Kubios as long as the device is actually connected to Wifi
-                MqttKubios(config.brokerIp, config.brokerPort, self.filtered_PPI_list, self.user).run(realWlan)
+            if sampling_PPI_list == [1]:
+                self.button.pressed = False
+                self.display.sample_interrupt()
             else:
-                self.display.kubios_error()  #Displays error page if wifi is not connected
-    
+                self.filtered_PPI_list = Processing(sampling_PPI_list).filtering_PPI_list(sampling_PPI_list)   #Filters the unfiltered list that was collected
+                self.display.sending()
+                #Gets wlan to be sent to kubios part later, and connects to Wifi
+                realWlan = self.connectWifi()
+                if realWlan is not None:
+                    #Sends data to Kubios as long as the device is actually connected to Wifi
+                    MqttKubios(config.brokerIp, config.brokerPort, self.filtered_PPI_list, self.user).run(realWlan)
+                else:
+                    self.display.kubios_error()  #Displays error page if wifi is not connected
+        
         elif self.state == self.history and self.state != self.last_state:
             #reset indexes to select first history
             self.menu_index = 0

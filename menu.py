@@ -47,10 +47,12 @@ class Button:
         return False
 
 class Menu:
-    def __init__(self, display, encoder, button):
+    def __init__(self, display, encoder, button, return_button):
         self.display = display
         self.encoder = encoder
         self.button = button
+        self.return_button = return_button
+        
         
         #indexes in menu options
     
@@ -88,6 +90,12 @@ class Menu:
         self.user = None
 
     def check_button(self):
+        
+        #checking if return_button is pressed
+        if self.return_button.is_pressed():
+            self.state = self.main_menu
+            self.menu_index = 0
+            return
         
         #scrolling here by rotating the encoder
         
@@ -299,6 +307,7 @@ class Menu:
         self.check_button()
         self.check_states()
         
+
 
 
 

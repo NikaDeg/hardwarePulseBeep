@@ -16,12 +16,15 @@ class Encoder:
         self.b = Pin(b, Pin.IN)
         self.fifo = Fifo(30, typecode='i')
         self.a.irq(handler=self.handler, trigger=Pin.IRQ_RISING, hard=True)
+        self.shouldAddValue = False
 
+    
     def handler(self, pin):
-        if self.b():
-            self.fifo.put(-1)
-        else:
-            self.fifo.put(1)
+        if self.shouldAddValue == True:     #Will only put values into fifo during certain states so it does not fill up in the background
+            if self.b():
+                self.fifo.put(-1)
+            else:
+                self.fifo.put(1)
 
 class Button:
     def __init__(self, pin):
@@ -89,7 +92,8 @@ class Menu:
         #scrolling here by rotating the encoder
         
         if self.encoder.fifo.has_data() and (self.state == self.main_menu or self.state == self.history or self.state == self.user_selection or self.state == self.settings_page):
-        
+            
+            
             while self.encoder.fifo.has_data():
                 
                 move = self.encoder.fifo.get()
@@ -101,7 +105,7 @@ class Menu:
                     self.menu_index = 0
                 elif self.menu_index > last_menu_index:
                     self.menu_index = last_menu_index + 1
-                         
+       
                     
         # actions when pressing button, choosing option
         
@@ -157,6 +161,11 @@ class Menu:
   
     
     def check_states(self):
+        #Checks the current state, and will only set encoder.shouldAddValue to True if during certain states to avoid fifo to fill up
+        if not (self.state == self.main_menu or self.state == self.history or self.state == self.user_selection or self.state == self.settings_page):
+            self.encoder.shouldAddValue = False
+        else:
+            self.encoder.shouldAddValue = True
         
         #do nothing if state or menu_index did not change
         if self.state == self.last_state and self.menu_index == self.last_menu_index: return
@@ -277,8 +286,12 @@ class Menu:
             print("Could not connect to Wifi")
             return []
     
+    
+    
     def run(self):
         self.check_button()
         self.check_states()
         
+
+
 

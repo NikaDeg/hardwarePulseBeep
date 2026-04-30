@@ -183,59 +183,12 @@ class Menu:
         
         elif self.state == self.instructions: self.display.instructions()
 
-        elif self.state == self.first_results: #														
-            # START MEASURING:
-            sampling = Sampling()
-            sampling_PPI_list = sampling.run_sampling(self.return_button)
-            
-            if sampling_PPI_list == [1]: #interrupded
-                self.button.pressed = False
-                self.display.sample_interrupt()
-                
-            else:    # PROCESS COLLECTED DATA
-                processing = Processing(sampling_PPI_list)            
-                bpm_first_result = int(processing.calculate_BPM(processing.PPI_list_unfiltered))
-                self.display.first_option_results(bpm_first_result)
-            
-        #####################
-        elif self.state == self.second_results:																					
-            #MEASURING:
-            sampling = Sampling()
-            sampling_PPI_list = sampling.run_sampling(self.return_button)
-            
-            if sampling_PPI_list == [1]: #interrupded
-                self.button.pressed = False
-                self.display.sample_interrupt()
-            else: # PROCESS COLLECTED DATA
-                processing = Processing(sampling_PPI_list)
-                bpm = int(processing.calculate_BPM(processing.PPI_list_unfiltered))
-                mean_PPI_value = int(processing.calculate_mean_PPI(processing.PPI_list_unfiltered))
-                RMSSD = processing.calculate_RMSSD(processing.PPI_list_unfiltered)
-                SDNN = processing.calculate_SDNN(processing.PPI_list_unfiltered)
-                #(self, hr, ppi, rmssd, sdnn):
-                self.display.second_option_results(bpm, mean_PPI_value, RMSSD, SDNN) ######
-                
-                realWlan = self.connectWifi()
-                if realWlan is not None:
-                    hrvData = [bpm, mean_PPI_value, RMSSD, SDNN]
-                    MqttKubios(config.brokerIp, config.brokerPort, self.filtered_PPI_list, self.user).simpleMqtt(hrvData, realWlan)
+        elif self.state == self.first_results: self.hr()
+           
+        elif self.state == self.second_results: self.hrv()
 
-        elif self.state == self.kubios_results:
-            sampling_PPI_list = Sampling().run_sampling(self.return_button)  #Unfiltered PPI list from sampling of 40 seconds
-            if sampling_PPI_list == [1]:
-                self.button.pressed = False
-                self.display.sample_interrupt()
-            else:
-                self.filtered_PPI_list = Processing(sampling_PPI_list).filtering_PPI_list(sampling_PPI_list)   #Filters the unfiltered list that was collected
-                self.display.sending()
-                #Gets wlan to be sent to kubios part later, and connects to Wifi
-                realWlan = self.connectWifi()
-                if realWlan is not None:
-                    #Sends data to Kubios as long as the device is actually connected to Wifi
-                    MqttKubios(config.brokerIp, config.brokerPort, self.filtered_PPI_list, self.user).run(realWlan)
-                else:
-                    self.display.kubios_error()  #Displays error page if wifi is not connected
-        
+        elif self.state == self.kubios_results: self.kubios()
+      
         elif self.state == self.history and self.state != self.last_state:
             #reset indexes to select first history
             self.menu_index = 0
@@ -246,13 +199,7 @@ class Menu:
                     
         elif self.state == self.history_results: self.display.show_history(self.menu_index)
             
-        elif self.state == self.user_selection:
-            #Was not connected to Wifi if patient_names is an empty list. Will display user selection page if device connected to wifi
-            if self.patient_names == []:
-                self.display.wifiNotConnected()
-            else:
-                if self.menu_index > 2: self.menu_index = 2
-                self.display.user_selection(self.menu_index, self.patient_names)
+        elif self.state == self.user_selection: self.users()
             
         elif self.state == self.settings_page:
             if self.menu_index > 1: self.menu_index = 1
@@ -263,8 +210,82 @@ class Menu:
         self.last_state = self.state
         self.last_menu_index = self.menu_index
         
+    
+    
+    
     def show_history_list(self, count):
         self.state = self.history
+    
+    
+
+    def hr(self):
+     # START MEASURING:
+        sampling = Sampling()
+        sampling_PPI_list = sampling.run_sampling(self.return_button)
+        
+        if sampling_PPI_list == [1]: #interrupded
+            self.button.pressed = False
+            self.display.sample_interrupt()
+            
+        else:    # PROCESS COLLECTED DATA
+            processing = Processing(sampling_PPI_list)            
+            bpm_first_result = int(processing.calculate_BPM(processing.PPI_list_unfiltered))
+            self.display.first_option_results(bpm_first_result)
+    
+    
+    
+    def hrv(self):
+        #MEASURING:
+        sampling = Sampling()
+        sampling_PPI_list = sampling.run_sampling(self.return_button)
+        
+        if sampling_PPI_list == [1]: #interrupded
+            self.button.pressed = False
+            self.display.sample_interrupt()
+        else: # PROCESS COLLECTED DATA
+            processing = Processing(sampling_PPI_list)
+            bpm = int(processing.calculate_BPM(processing.PPI_list_unfiltered))
+            mean_PPI_value = int(processing.calculate_mean_PPI(processing.PPI_list_unfiltered))
+            RMSSD = processing.calculate_RMSSD(processing.PPI_list_unfiltered)
+            SDNN = processing.calculate_SDNN(processing.PPI_list_unfiltered)
+            #(self, hr, ppi, rmssd, sdnn):
+            self.display.second_option_results(bpm, mean_PPI_value, RMSSD, SDNN) ######
+            
+            realWlan = self.connectWifi()
+            if realWlan is not None:
+                hrvData = [bpm, mean_PPI_value, RMSSD, SDNN]
+                MqttKubios(config.brokerIp, config.brokerPort, self.filtered_PPI_list, self.user).simpleMqtt(hrvData, realWlan)
+    
+    
+    
+    
+    def kubios(self):
+        sampling_PPI_list = Sampling().run_sampling(self.return_button)  #Unfiltered PPI list from sampling of 40 seconds
+        if sampling_PPI_list == [1]:
+            self.button.pressed = False
+            self.display.sample_interrupt()
+        else:
+            self.filtered_PPI_list = Processing(sampling_PPI_list).filtering_PPI_list(sampling_PPI_list)   #Filters the unfiltered list that was collected
+            self.display.sending()
+            #Gets wlan to be sent to kubios part later, and connects to Wifi
+            realWlan = self.connectWifi()
+            if realWlan is not None:
+                #Sends data to Kubios as long as the device is actually connected to Wifi
+                MqttKubios(config.brokerIp, config.brokerPort, self.filtered_PPI_list, self.user).run(realWlan)
+            else:
+                self.display.kubios_error()  #Displays error page if wifi is not connected
+    
+    
+    
+    def users(self):
+        #Was not connected to Wifi if patient_names is an empty list. Will display user selection page if device connected to wifi
+        if self.patient_names == []:
+            self.display.wifiNotConnected()
+        else:
+            if self.menu_index > 2: self.menu_index = 2
+            self.display.user_selection(self.menu_index, self.patient_names)
+    
+    
     
     
     #Connects to Wifi
@@ -306,3 +327,5 @@ class Menu:
     def run(self):
         self.check_button()
         self.check_states()
+
+

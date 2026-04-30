@@ -52,7 +52,7 @@ Edit `config.py` before deploying:
 ssid = "YOUR_WIFI_SSID"
 password = "YOUR_WIFI_PASSWORD"
 brokerIp = "YOUR_MQTT_BROKER_IP"
-brokerPort = 1883
+brokerPort = 21883
 ```
 
 ### Flashing & Running

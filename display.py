@@ -7,6 +7,7 @@ import framebuf
 import user
 import wifi_signal
 import heart_logo
+import flower
 
 class Display:
     def __init__(self):
@@ -15,7 +16,7 @@ class Display:
         self.image = framebuf.FrameBuffer(user.img, 8, 8, framebuf.MONO_VLSB)
         self.image2 = framebuf.FrameBuffer(wifi_signal.img, 9, 8, framebuf.MONO_VLSB)
         self.image3 = framebuf.FrameBuffer(heart_logo.img_logo, 128, 64, framebuf.MONO_HLSB)
-        
+        self.image4 = framebuf.FrameBuffer(flower.img, 8, 8, framebuf.MONO_VLSB)
         
     def clear_all(self):
         self.oled.fill(0)
@@ -32,7 +33,8 @@ class Display:
             option = user_list[i]
             y = 10 + i * 10
             
-            self.oled.text(option, 0, y)
+            self.oled.blit(self.image4, 0, y)
+            self.oled.text(option, 15, y)
             
             if i == user_index:
                 self.oled.text("<-", 110, y)

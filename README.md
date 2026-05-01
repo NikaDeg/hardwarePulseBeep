@@ -1,4 +1,4 @@
-# Pico Heart Rate Monitor
+# PulseBeep
 
 A MicroPython-based heart rate and HRV (Heart Rate Variability) monitoring device built on the Raspberry Pi Pico. The device measures PPIs (Peak-to-Peak Intervals) via a sensor, computes HRV metrics locally, and optionally sends data to Kubios HRV cloud for advanced analysis.
 
@@ -43,6 +43,7 @@ Ensure the following files are present on the Pico:
 | `storage.py` | Local data storage and history management |
 | `fifo.py` | FIFO buffer for encoder interrupt handling |
 | `config.py` | WiFi credentials and MQTT broker settings |
+| `pico-test` | Includes the fifo.py, filefifo.py, led.py, piotimer.py, and ssd1306.mpy libraries |
 
 ### Configuration
 
@@ -54,6 +55,21 @@ password = "YOUR_WIFI_PASSWORD"
 brokerIp = "YOUR_MQTT_BROKER_IP"
 brokerPort = 21883
 ```
+
+Install users by running the following code once on the bottom of the connection.py file, and delete afterwards:
+
+```python
+try:
+    wlan = Wifi(config.ssid, config.password)
+    realWlan = wlan.connectWifi()
+except Exception as e:
+    print(f"Failed to connect to WiFi: {e}")
+else:
+    if not realWlan == None:
+        mqttClient = MqttKubios(config.brokerIp, config.brokerPort, None, None)
+        mqttClient.createPatients(realWlan)
+```
+
 
 ### Flashing & Running
 

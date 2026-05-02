@@ -3,8 +3,8 @@ import time
 from fifo import Fifo
 import micropython
 from display import Display
-from sampling import Sampling    ####################
-from processing import Processing ###################
+from sampling import Sampling   
+from processing import Processing 
 micropython.alloc_emergency_exception_buf(200)
 from connection import MqttKubios, Wifi
 import config
@@ -128,10 +128,10 @@ class Menu:
                     self.state = self.settings_page
 
             elif self.state == self.instructions:
-                if self.menu_index == self.measure_HR_index:       # measure_HR -> instuctions -> collecting ->
+                if self.menu_index == self.measure_HR_index:      
                     self.state = self.first_results
                     
-                elif self.menu_index == self.HRV_analysis_index:    # HRV_analysis -> instuctions -> collecting ->
+                elif self.menu_index == self.HRV_analysis_index:   
                     self.state = self.second_results
                     
                 else:

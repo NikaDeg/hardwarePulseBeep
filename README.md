@@ -44,6 +44,7 @@ Ensure the following files are present on the Pico:
 | `fifo.py` | FIFO buffer for encoder interrupt handling |
 | `config.py` | WiFi credentials and MQTT broker settings |
 | `pico-test` | Includes the fifo.py, filefifo.py, led.py, piotimer.py, and ssd1306.mpy libraries |
+| `kubios_response.json` | The file where the history of Kubios data will be saved |
 
 ### Configuration
 

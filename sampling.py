@@ -143,6 +143,7 @@ class Sampling:
             #for interrupting by SW0
             if interrupt_button and interrupt_button.is_pressed():
                 self.tmr.deinit()
+                self.led.off()
                 return[1]
         
             #TIME:

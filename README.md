@@ -85,3 +85,13 @@ else:
 | Rotate encoder | Scroll through menu options |
 | Press encoder button | Select / confirm |
 | Press return button | Go back to main menu |
+
+---
+
+## Team
+
+A team project at Metropolia University of Applied Sciences, originally developed on GitLab.
+
+@hjrikardsen · @maria-mazaeva · @NikaDeg · hannajr
+
+**My part (NikaDeg):** the menu screens and display layouts, the measurement history view with scrolling, interrupting sampling, and refactoring the main logic into a class.
